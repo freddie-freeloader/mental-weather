@@ -4,8 +4,9 @@ Ophelia's Pansies is a quiet check-in for thoughts and feelings. Pansies, that's
 
 It is a sister to [Ophelia's Rosemaries](https://github.com/freddie-freeloader/hedwig), the letter desk. This repository stays named `mental-weather`. Check-ins still live in the browser under `mental-weather:` keys, and backups still use `"app": "mental-weather"`.
 
-- No backend, no network needed
+- No backend. Check-ins need no network
 - Data stays in the browser (`localStorage`), one entry per check-in per day
+- Letters to future you are the exception: sealing and opening ask the public [drand quicknet](https://drand.love) network (`https://api.drand.sh`) for a time beacon. The words are not sent. They stay in this browser, timelocked, so they cannot be read before the chosen day, including by looking in storage. If drand cannot be reached, the letter waits. The page's content security policy allows that one connection and nothing else.
 - React + Vite + TypeScript + Material UI
 
 ## Structure
@@ -14,6 +15,9 @@ It is a sister to [Ophelia's Rosemaries](https://github.com/freddie-freeloader/h
 - `src/theme.ts`: sage, wax, and paper palette shared with Rosemaries
 - `src/components/`: morning / evening check-in forms, animal archetype display, shared fields
 - `src/storage.ts`: `localStorage` persistence
+- `src/letters/`: a letter to future you, sealed with drand quicknet (`tlock-js`) and stored at `mental-weather:letters`
+- Letters tab: write, pick an opening time, seal, and keep opened letters. A dismissible note appears on the morning or evening screen when one is ready
+- Backups include an optional `letters` field. Older backups, without that field, still import
 - Customize tab: rename, hide, reorder, add or delete questions (stored in `localStorage`, included in backups)
 - History tab: export/import all data as a JSON backup (git-friendly)
 - `docs/`: project description and form reference

@@ -10,7 +10,18 @@ export default defineConfig({
     chunkSizeWarningLimit: 600,
     rollupOptions: {
       output: {
-        manualChunks: (id) => (id.includes('node_modules') ? 'vendor' : undefined),
+        manualChunks: (id) => {
+          if (!id.includes('node_modules')) return undefined
+          if (
+            id.includes('tlock-js') ||
+            id.includes('drand-client') ||
+            id.includes('@noble') ||
+            id.includes('/buffer/')
+          ) {
+            return 'timelock'
+          }
+          return 'vendor'
+        },
       },
     },
   },

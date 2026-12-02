@@ -21,6 +21,8 @@ const History = lazy(() => import("./components/History"))
 const QuestionnaireEditor = lazy(() => import("./components/QuestionnaireEditor"))
 const TherapistSummary = lazy(() => import("./components/TherapistSummary"))
 const GentleInsights = lazy(() => import("./components/GentleInsights"))
+const Letters = lazy(() => import("./components/Letters"))
+const WaitingLetter = lazy(() => import("./components/WaitingLetter"))
 
 const TAB_ANIMAL = 2
 
@@ -36,8 +38,11 @@ function tabLabels(archetypeTab: string): string[] {
     "Customize",
     "For a visit",
     "Noticing",
+    "Letters",
   ]
 }
+
+const LETTERS_TAB = 10
 
 function greeting(now: Date): string {
   const hour = now.getHours()
@@ -159,6 +164,17 @@ function WeatherLog({ mode, onToggleTheme }: { mode: InkMode; onToggleTheme: () 
           <p className="today">{todayLabel(now)}</p>
           <h1 className="greeting">{greeting(now)}</h1>
           <p className="lede">{copy.headerSubtitle}</p>
+          {(currentTab === 0 || currentTab === 1) && (
+            <Suspense fallback={null}>
+              <WaitingLetter
+                now={now}
+                onRead={() => {
+                  setCurrentTab(LETTERS_TAB)
+                  window.scrollTo({ top: 0 })
+                }}
+              />
+            </Suspense>
+          )}
           <div className="screen">
             <TabPanel value={currentTab} index={0}>
               <MorningCheckIn />
@@ -198,6 +214,11 @@ function WeatherLog({ mode, onToggleTheme }: { mode: InkMode; onToggleTheme: () 
             <TabPanel value={currentTab} index={9}>
               <Suspense fallback={null}>
                 <GentleInsights />
+              </Suspense>
+            </TabPanel>
+            <TabPanel value={currentTab} index={LETTERS_TAB}>
+              <Suspense fallback={null}>
+                <Letters now={now} />
               </Suspense>
             </TabPanel>
           </div>
