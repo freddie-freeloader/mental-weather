@@ -82,9 +82,17 @@ export default function InstallHint({ visible }: { visible: boolean }) {
           type="button"
           className="btn btn-primary"
           onClick={() => {
-            void offer.prompt().then(() => offer.choice()).then((outcome) => {
-              if (outcome === "accepted") setHidden(true)
-            })
+            const current = offer
+            setOffer(null)
+            void current
+              .prompt()
+              .then(() => current.choice())
+              .then((outcome) => {
+                if (outcome === "accepted") setHidden(true)
+              })
+              .catch(() => {
+                // The browser dialog opens once. A later offer can show the hint again.
+              })
           }}
         >
           Add

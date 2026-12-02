@@ -41,10 +41,15 @@ test('serves a service worker that does not touch stored check-ins', async ({ re
 test('the app shell opens again after the first visit goes offline', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('ophelia-pansies-seen-welcome', '1')
-    localStorage.setItem('mental-weather:evening_2026-06-01', JSON.stringify({ version: '1.0.0', data: { averageMood: 1 } }))
   })
   await page.goto('/')
   await expect(page.getByRole('tab', { name: /Morning Check-In/ })).toBeVisible()
+  await page.evaluate(() => {
+    localStorage.setItem(
+      'mental-weather:evening_2026-06-01',
+      JSON.stringify({ version: '1.0.0', data: { averageMood: 1 } }),
+    )
+  })
   await page.waitForFunction(() => navigator.serviceWorker.ready.then(() => true))
   await page.reload()
   await expect(page.getByRole('tab', { name: /Morning Check-In/ })).toBeVisible()
