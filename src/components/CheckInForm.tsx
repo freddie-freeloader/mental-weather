@@ -8,6 +8,7 @@ import {
   TextAreaFieldComponent,
   SubmitButtonComponent,
 } from "./FormFields"
+import { rememberNote } from "../invitations"
 import { DEFAULT_SETTINGS, loadSettings, loadToday, saveSettings, saveToday, type CheckInKind } from "../storage"
 import {
   MEDICATION_TOKEN,
@@ -65,6 +66,7 @@ function CheckInFormBody({ kind, title, onSaved, children }: Props) {
         }
         // keep answers to questions that are currently hidden
         saveToday(kind, { ...existing, ...out })
+        noteThisCheckIn()
         setSnackbarMessage(`${title} saved`)
         setSaved(out)
         onSaved?.(out)
@@ -143,6 +145,10 @@ function CheckInFormBody({ kind, title, onSaved, children }: Props) {
       <Snackbar open={snackbarOpen} autoHideDuration={6000} onClose={() => setSnackbarOpen(false)} message={snackbarMessage} />
     </>
   )
+}
+
+function noteThisCheckIn(): void {
+  rememberNote(new Date())
 }
 
 function pickKnown(data: Values | null, questions: Question[]): Values {
