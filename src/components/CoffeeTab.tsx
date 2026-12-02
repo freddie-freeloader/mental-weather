@@ -2,6 +2,7 @@ import { useState } from "react"
 import { Box, Button, List, ListItem, ListItemText, Typography } from "@mui/material"
 import CoffeeOMeter from "./CoffeeOMeter"
 import { addCoffeeEvent, loadCoffeeToday, undoCoffeeEvent } from "../coffee"
+import { announceNoted } from "../invitations"
 
 const MAX_CUPS = 10
 
@@ -19,10 +20,10 @@ export default function CoffeeTab() {
       </Typography>
       <CoffeeOMeter cups={cups} />
       <Box sx={{ display: "flex", justifyContent: "center", gap: 2, mt: 2 }}>
-        <Button variant="outlined" onClick={() => setDay(undoCoffeeEvent())} disabled={cups <= 0}>
+        <Button variant="outlined" onClick={() => { setDay(undoCoffeeEvent()); announceNoted() }} disabled={cups <= 0}>
           Undo last
         </Button>
-        <Button variant="contained" onClick={() => setDay(addCoffeeEvent())} disabled={cups >= MAX_CUPS}>
+        <Button variant="contained" onClick={() => { setDay(addCoffeeEvent()); announceNoted() }} disabled={cups >= MAX_CUPS}>
           + Cup
         </Button>
       </Box>

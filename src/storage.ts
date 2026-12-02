@@ -1,4 +1,5 @@
 import { loadQuestionnaire, sanitizeQuestionnaire, saveQuestionnaire } from "./questionnaire"
+import { exportableInvitations, isInvitationsStorageKey, saveInvitations, type InvitationsConfig } from "./invitations"
 import { DEFAULT_ARCHETYPE_SET_ID, isArchetypeSetId, type ArchetypeSetId } from "./archetypes"
 const VERSION = "1.0.0"
 const PREFIX = "mental-weather"
@@ -214,13 +215,14 @@ export interface Backup {
   settings: Settings
   entries: Record<string, unknown>
   questionnaire?: unknown
+  invitations?: InvitationsConfig
 }
 
 export function exportAll(): Backup {
   const entries: Record<string, unknown> = {}
   for (let i = 0; i < localStorage.length; i++) {
     const key = localStorage.key(i)
-    if (!key?.startsWith(`${PREFIX}:`) || key === SETTINGS_KEY || key === QUESTIONNAIRE_KEY) continue
+    if (!key?.startsWith(`${PREFIX}:`) || key === SETTINGS_KEY || key === QUESTIONNAIRE_KEY || isInvitationsStorageKey(key)) continue
     try {
       const raw = localStorage.getItem(key)
       if (raw) entries[key.slice(PREFIX.length + 1)] = (JSON.parse(raw) as Versioned<unknown>).data
@@ -228,7 +230,17 @@ export function exportAll(): Backup {
       console.error("Failed to export", key, error)
     }
   }
-  return { app: "mental-weather", version: VERSION, exportedAt: new Date().toISOString(), settings: loadSettings(), entries, questionnaire: loadQuestionnaire() }
+  const backup: Backup = {
+    app: "mental-weather",
+    version: VERSION,
+    exportedAt: new Date().toISOString(),
+    settings: loadSettings(),
+    entries,
+    questionnaire: loadQuestionnaire(),
+  }
+  const invitations = exportableInvitations()
+  if (invitations) backup.invitations = invitations
+  return backup
 }
 
 const MAX_BACKUP_CHARS = MAX_DATA_SIZE * MAX_ENTRIES * 4
@@ -260,6 +272,9 @@ export function importAll(json: string): number {
     if (stored) count++
   }
   if (parsed.questionnaire) saveQuestionnaire(sanitizeQuestionnaire(parsed.questionnaire))
+  if ("invitations" in parsed && parsed.invitations !== undefined && parsed.invitations !== null) {
+    saveInvitations(parsed.invitations)
+  }
   if (isRecord(parsed.settings)) {
     const medicationName = parsed.settings.medicationName
     const archetypeSet = parsed.settings.archetypeSet

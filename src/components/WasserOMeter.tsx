@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { Box, IconButton, LinearProgress, Paper, Typography } from "@mui/material"
 import { AddCircle, RemoveCircle } from "@mui/icons-material"
+import { announceNoted } from "../invitations"
 import { addWasserGlass, undoWasserGlass, getGlassCount } from "../wasser"
 
 function note(glasses: number): string {
@@ -22,6 +23,7 @@ export default function WasserOMeter({ onGlassAdded, onGlassRemoved }: WasserOMe
 
   const add = () => {
     addWasserGlass()
+    announceNoted()
     const next = getGlassCount()
     setGlasses(next)
     onGlassAdded?.()
@@ -29,6 +31,7 @@ export default function WasserOMeter({ onGlassAdded, onGlassRemoved }: WasserOMe
 
   const remove = () => {
     undoWasserGlass()
+    announceNoted()
     const next = getGlassCount()
     setGlasses(next)
     onGlassRemoved?.()

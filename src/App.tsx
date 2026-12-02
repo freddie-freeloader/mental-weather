@@ -12,6 +12,7 @@ import SectionNav from "./components/SectionNav"
 import Welcome from "./components/Welcome"
 import { PansyMark } from "./components/PansyMark"
 import InstallHint from "./components/InstallHint"
+import InvitationHost from "./components/InvitationHost"
 import { ArchetypeSetProvider } from "./components/ArchetypeSetProvider"
 import { useArchetypeSet } from "./components/useArchetypeSet"
 import { archetypeCopy } from "./archetypes"
@@ -19,7 +20,7 @@ import { createPansiesTheme } from "./theme"
 import { THEME_KEY, WELCOME_KEY, applyInkMode, readInkMode, type InkMode } from "./branding"
 
 const History = lazy(() => import("./components/History"))
-const QuestionnaireEditor = lazy(() => import("./components/QuestionnaireEditor"))
+const Customize = lazy(() => import("./components/Customize"))
 const TherapistSummary = lazy(() => import("./components/TherapistSummary"))
 const GentleInsights = lazy(() => import("./components/GentleInsights"))
 
@@ -161,6 +162,7 @@ function WeatherLog({ mode, onToggleTheme }: { mode: InkMode; onToggleTheme: () 
           <h1 className="greeting">{greeting(now)}</h1>
           <p className="lede">{copy.headerSubtitle}</p>
           <div className="screen">
+            <InvitationHost now={now} showCard={currentTab === 0 || currentTab === 1} />
             <TabPanel value={currentTab} index={0}>
               <MorningCheckIn />
             </TabPanel>
@@ -188,7 +190,7 @@ function WeatherLog({ mode, onToggleTheme }: { mode: InkMode; onToggleTheme: () 
             </TabPanel>
             <TabPanel value={currentTab} index={7}>
               <Suspense fallback={null}>
-                <QuestionnaireEditor />
+                <Customize />
               </Suspense>
             </TabPanel>
             <TabPanel value={currentTab} index={8}>
