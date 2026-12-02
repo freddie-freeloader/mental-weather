@@ -639,6 +639,44 @@ input {
   display: none;
 }
 
+.insight-page {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.insight-page h2 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  font-size: 1.85rem;
+}
+
+.insight-lede,
+.insight-quiet {
+  margin: 0;
+  max-width: 38rem;
+  color: var(--color-ink-soft);
+  line-height: 1.55;
+}
+
+.insight-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.65rem;
+}
+
+.insight-list li {
+  margin: 0;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--color-line);
+  border-radius: 1rem;
+  background: var(--color-sheet);
+  line-height: 1.55;
+}
+
 @media (max-width: 720px) {
   .visit-sheet {
     padding: 1rem;

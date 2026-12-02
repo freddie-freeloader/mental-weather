@@ -20,6 +20,7 @@ import { THEME_KEY, WELCOME_KEY, applyInkMode, readInkMode, type InkMode } from 
 const History = lazy(() => import("./components/History"))
 const QuestionnaireEditor = lazy(() => import("./components/QuestionnaireEditor"))
 const TherapistSummary = lazy(() => import("./components/TherapistSummary"))
+const GentleInsights = lazy(() => import("./components/GentleInsights"))
 
 const TAB_ANIMAL = 2
 
@@ -34,6 +35,7 @@ function tabLabels(archetypeTab: string): string[] {
     "Ziggy",
     "Customize",
     "For a visit",
+    "Noticing",
   ]
 }
 
@@ -191,6 +193,11 @@ function WeatherLog({ mode, onToggleTheme }: { mode: InkMode; onToggleTheme: () 
             <TabPanel value={currentTab} index={8}>
               <Suspense fallback={null}>
                 <TherapistSummary />
+              </Suspense>
+            </TabPanel>
+            <TabPanel value={currentTab} index={9}>
+              <Suspense fallback={null}>
+                <GentleInsights />
               </Suspense>
             </TabPanel>
           </div>
