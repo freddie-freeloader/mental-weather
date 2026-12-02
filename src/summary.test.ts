@@ -212,6 +212,16 @@ describe('summary aggregation', () => {
     expect(model.recurring.some((item) => item.id === 'words')).toBe(false)
   })
 
+  it('does not repeat the mood chart as a factor', () => {
+    const model = buildSummary({
+      morning: [10, 11, 12, 13].map((dayNumber) => day(`2026-11-${dayNumber}`, { morningMood: -4 })),
+      evening: [10, 11, 12, 13].map((dayNumber) => day(`2026-11-${dayNumber}`, { averageMood: 4 })),
+      questions,
+      range,
+    })
+    expect(model.recurring.some((item) => item.id === 'factor-averageMood' || item.id === 'factor-morningMood')).toBe(false)
+  })
+
   it('returns an empty picture when nothing is in range', () => {
     const model = buildSummary({
       morning: [],

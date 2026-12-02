@@ -179,6 +179,7 @@ function factorNotes(days: DayRecord[], questions: TrackedQuestion[]): Recurring
   for (const question of questions) {
     if (question.type !== "slider") continue
     if (CLOCK_IDS.has(question.id)) continue
+    if (question.id === "averageMood" || question.id === "morningMood") continue
     if (question.min === null || question.max === null) continue
     const values = numbersFor(days, question)
     if (values.length === 0 || values.every((value) => value === 0)) continue
