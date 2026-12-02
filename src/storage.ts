@@ -1,6 +1,7 @@
 import { loadQuestionnaire, sanitizeQuestionnaire, saveQuestionnaire } from "./questionnaire"
 import { exportableInvitations, isInvitationsStorageKey, saveInvitations, type InvitationsConfig } from "./invitations"
 import { DEFAULT_ARCHETYPE_SET_ID, isArchetypeSetId, type ArchetypeSetId } from "./archetypes"
+import { LETTERS_KEY, lettersBackup, restoreLettersBackup } from "./letters/store"
 const VERSION = "1.0.0"
 const PREFIX = "mental-weather"
 
@@ -215,6 +216,8 @@ export interface Backup {
   settings: Settings
   entries: Record<string, unknown>
   questionnaire?: unknown
+  /** Optional. Missing in backups from before letters existed. */
+  letters?: unknown
   invitations?: InvitationsConfig
 }
 
@@ -222,7 +225,7 @@ export function exportAll(): Backup {
   const entries: Record<string, unknown> = {}
   for (let i = 0; i < localStorage.length; i++) {
     const key = localStorage.key(i)
-    if (!key?.startsWith(`${PREFIX}:`) || key === SETTINGS_KEY || key === QUESTIONNAIRE_KEY || isInvitationsStorageKey(key)) continue
+    if (!key?.startsWith(`${PREFIX}:`) || key === SETTINGS_KEY || key === QUESTIONNAIRE_KEY || key === LETTERS_KEY || isInvitationsStorageKey(key)) continue
     try {
       const raw = localStorage.getItem(key)
       if (raw) entries[key.slice(PREFIX.length + 1)] = (JSON.parse(raw) as Versioned<unknown>).data
@@ -238,6 +241,8 @@ export function exportAll(): Backup {
     entries,
     questionnaire: loadQuestionnaire(),
   }
+  const letters = lettersBackup()
+  if (letters) backup.letters = letters
   const invitations = exportableInvitations()
   if (invitations) backup.invitations = invitations
   return backup
@@ -257,8 +262,14 @@ function isRestorableEntrySuffix(suffix: string): boolean {
   return isSafeStorageKey(`${PREFIX}:${suffix}`)
 }
 
-// Overwrites entries with the same day; returns the number of imported entries.
-export function importAll(json: string): number {
+export interface ImportResult {
+  count: number
+  /** absent: backup predates letters. restored: letters were saved. unchanged: the field was rejected. */
+  letters: "absent" | "restored" | "unchanged"
+}
+
+// Overwrites entries with the same day. A rejected letters field leaves stored letters alone.
+export function importBackup(json: string): ImportResult {
   if (json.length > MAX_BACKUP_CHARS) throw new Error("Backup file is too large")
   const parsed: unknown = JSON.parse(json)
   if (!isRecord(parsed)) throw new Error("Invalid backup file")
@@ -267,9 +278,13 @@ export function importAll(json: string): number {
   }
   let count = 0
   for (const [key, data] of Object.entries(parsed.entries)) {
-    if (!isRestorableEntrySuffix(key) || !isRecord(data)) continue
+    if (key === "letters" || !isRestorableEntrySuffix(key) || !isRecord(data)) continue
     const stored = safeSetItem(`${PREFIX}:${key}`, { version: VERSION, data })
     if (stored) count++
+  }
+  let letters: ImportResult["letters"] = "absent"
+  if ("letters" in parsed) {
+    letters = restoreLettersBackup(parsed.letters) ? "restored" : "unchanged"
   }
   if (parsed.questionnaire) saveQuestionnaire(sanitizeQuestionnaire(parsed.questionnaire))
   if ("invitations" in parsed && parsed.invitations !== undefined && parsed.invitations !== null) {
@@ -283,5 +298,9 @@ export function importAll(json: string): number {
       archetypeSet: isArchetypeSetId(archetypeSet) ? archetypeSet : DEFAULT_SETTINGS.archetypeSet,
     })
   }
-  return count
+  return { count, letters }
+}
+
+export function importAll(json: string): number {
+  return importBackup(json).count
 }

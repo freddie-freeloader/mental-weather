@@ -1,6 +1,6 @@
 import { useRef, useState } from "react"
 import { Alert, Box, Button, Chip, Paper, Typography } from "@mui/material"
-import { exportAll, importAll, listDays } from "../storage"
+import { exportAll, importBackup, listDays } from "../storage"
 import { analyzeSet } from "../archetypes"
 import { useArchetypeSet } from "./useArchetypeSet"
 
@@ -16,7 +16,7 @@ function formatDate(date: string): string {
 function BackupControls({ onImported }: { onImported: () => void }) {
   const { reload } = useArchetypeSet()
   const input = useRef<HTMLInputElement>(null)
-  const [msg, setMsg] = useState<{ severity: "success" | "error"; text: string } | null>(null)
+  const [msg, setMsg] = useState<{ severity: "success" | "warning" | "error"; text: string } | null>(null)
 
   const download = () => {
     const blob = new Blob([JSON.stringify(exportAll(), null, 2)], { type: "application/json" })
@@ -30,9 +30,17 @@ function BackupControls({ onImported }: { onImported: () => void }) {
 
   const upload = async (file: File) => {
     try {
-      const n = importAll(await file.text())
+      const result = importBackup(await file.text())
       reload()
-      setMsg({ severity: "success", text: `Imported ${n} entries` })
+      const count = `Imported ${result.count} entries`
+      if (result.letters === "unchanged") {
+        setMsg({
+          severity: "warning",
+          text: `${count}. The letters in this file were not restored. Letters already in this browser are still here. Keeping the file is a good idea.`,
+        })
+      } else {
+        setMsg({ severity: "success", text: count })
+      }
       onImported()
     } catch (error) {
       setMsg({ severity: "error", text: error instanceof Error ? error.message : "Import failed" })
