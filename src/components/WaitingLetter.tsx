@@ -1,8 +1,7 @@
-import { openSealedLetter } from "../letters/openFlow"
 import { dismissReady, readyLetters } from "../letters/store"
 import { useLetterFile } from "./useLetterFile"
 
-export default function WaitingLetter({ now, onRead }: { now: Date; onRead: () => void }) {
+export default function WaitingLetter({ now, onRead }: { now: Date; onRead: (id: string) => void }) {
   const file = useLetterFile()
   const ready = readyLetters(file, now)
   const first = ready[0]
@@ -19,10 +18,7 @@ export default function WaitingLetter({ now, onRead }: { now: Date; onRead: () =
         <button
           type="button"
           className="btn btn-primary"
-          onClick={() => {
-            void openSealedLetter(first)
-            onRead()
-          }}
+          onClick={() => onRead(first.id)}
         >
           Read it
         </button>

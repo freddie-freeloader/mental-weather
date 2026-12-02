@@ -852,6 +852,11 @@ input {
   margin: 0.25rem 0 0;
 }
 
+.keepsake,
+.snapshot-note {
+  overflow-wrap: anywhere;
+}
+
 .snapshot-note {
   white-space: pre-wrap;
 }

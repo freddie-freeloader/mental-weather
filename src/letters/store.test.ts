@@ -1,7 +1,17 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from "vitest"
-import { exportAll, importAll, listDays } from "../storage"
-import { LETTERS_KEY, deleteLetter, dismissReady, loadLetterFile, readyLetters, rememberSealed, restoreLettersBackup, type SealedLetter } from "./store"
+import { exportAll, importAll, importBackup, listDays } from "../storage"
+import {
+  LETTERS_KEY,
+  deleteLetter,
+  dismissReady,
+  letterStorageKeyChanged,
+  loadLetterFile,
+  readyLetters,
+  rememberSealed,
+  restoreLettersBackup,
+  type SealedLetter,
+} from "./store"
 
 const sealed: SealedLetter = {
   id: "letter-one-abcd",
@@ -58,6 +68,36 @@ describe("letter backups", () => {
     expect(loadLetterFile().letters).toEqual([])
     expect(localStorage.getItem(LETTERS_KEY)).toBeNull()
     expect(exportAll().letters).toBeUndefined()
+  })
+
+  it("refuses a letters list that would drop records and keeps what is stored", () => {
+    rememberSealed(sealed)
+    const result = importBackup(JSON.stringify({
+      app: "mental-weather",
+      entries: { "morning_2025-01-01": { notes: "kept" } },
+      letters: { letters: [{ nope: true }], dismissedIds: [] },
+    }))
+    expect(result).toEqual({ count: 1, letters: "unchanged" })
+    expect(loadLetterFile().letters).toEqual([sealed])
+    expect(listDays("morning")).toEqual([{ date: "2025-01-01", data: { notes: "kept" } }])
+  })
+
+  it("accepts an explicitly empty letters list", () => {
+    rememberSealed(sealed)
+    const result = importBackup(JSON.stringify({
+      app: "mental-weather",
+      entries: {},
+      letters: { letters: [] },
+    }))
+    expect(result.letters).toBe("restored")
+    expect(loadLetterFile().letters).toEqual([])
+    expect(localStorage.getItem(LETTERS_KEY)).toBeNull()
+  })
+
+  it("treats the letters key and a storage clear as changes", () => {
+    expect(letterStorageKeyChanged(LETTERS_KEY)).toBe(true)
+    expect(letterStorageKeyChanged(null)).toBe(true)
+    expect(letterStorageKeyChanged("mental-weather:settings")).toBe(false)
   })
 
   it("skips an invalid letters field without dropping other entries", () => {

@@ -106,6 +106,7 @@ function WeatherLog({ mode, onToggleTheme }: { mode: InkMode; onToggleTheme: () 
     }
   })
   const [now, setNow] = useState(() => new Date())
+  const [letterToOpen, setLetterToOpen] = useState<string | null>(null)
 
   useEffect(() => {
     const refresh = () => setNow(new Date())
@@ -168,7 +169,8 @@ function WeatherLog({ mode, onToggleTheme }: { mode: InkMode; onToggleTheme: () 
             <Suspense fallback={null}>
               <WaitingLetter
                 now={now}
-                onRead={() => {
+                onRead={(id) => {
+                  setLetterToOpen(id)
                   setCurrentTab(LETTERS_TAB)
                   window.scrollTo({ top: 0 })
                 }}
@@ -218,7 +220,7 @@ function WeatherLog({ mode, onToggleTheme }: { mode: InkMode; onToggleTheme: () 
             </TabPanel>
             <TabPanel value={currentTab} index={LETTERS_TAB}>
               <Suspense fallback={null}>
-                <Letters now={now} />
+                <Letters now={now} openRequestId={letterToOpen} />
               </Suspense>
             </TabPanel>
           </div>

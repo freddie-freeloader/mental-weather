@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { Chain, ChainClient, ChainOptions, RandomnessBeacon } from "drand-client"
 import { QUICKNET_CHAIN } from "./drand"
-import { openLetter, sealLetter } from "./seal"
+import { MAX_BODY, openLetter, sealLetter } from "./seal"
 import type { MoodSnapshot } from "./snapshot"
 
 const ROUND = 29194612
@@ -112,6 +112,20 @@ describe("letter seal", () => {
       client,
     })
     expect(blocked).toEqual({ status: "early" })
+    expect(client.gets).toBe(0)
+  })
+
+  it("rejects a long letter before sealing it", async () => {
+    const client = new MockDrand(BEACON)
+    await expect(
+      sealLetter({
+        body: "a".repeat(MAX_BODY + 1),
+        writtenAt,
+        opensAtMs,
+        snapshot: null,
+        client,
+      }),
+    ).rejects.toThrow(/long to seal/)
     expect(client.gets).toBe(0)
   })
 

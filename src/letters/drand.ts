@@ -1,4 +1,4 @@
-import { quicknetClient, roundAt, type ChainClient, type ChainInfo } from "drand-client"
+import { quicknetClient, roundAt, roundTime, type ChainClient, type ChainInfo } from "drand-client"
 
 /**
  * Letters are timelocked to the public drand quicknet chain (3 second rounds),
@@ -32,7 +32,11 @@ export function roundForReleaseMs(releaseTimeMs: number, chain: ChainInfo): numb
   if (releaseTimeMs < chain.genesis_time * 1000) {
     throw new Error("Release time is before the drand chain genesis")
   }
-  const round = roundAt(releaseTimeMs, chain)
+  // roundAt is the round already in progress. Its beacon can exist up to one
+  // period before the release time. Use the first round whose beacon time is
+  // at or after the release, so the ciphertext cannot be opened early.
+  const started = roundAt(releaseTimeMs, chain)
+  const round = roundTime(chain, started) >= releaseTimeMs ? started : started + 1
   if (!Number.isInteger(round) || round < 1) {
     throw new Error("Drand round is invalid")
   }

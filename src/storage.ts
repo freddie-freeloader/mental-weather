@@ -258,8 +258,14 @@ function isRestorableEntrySuffix(suffix: string): boolean {
   return isSafeStorageKey(`${PREFIX}:${suffix}`)
 }
 
-// Overwrites entries with the same day; returns the number of imported entries.
-export function importAll(json: string): number {
+export interface ImportResult {
+  count: number
+  /** absent: backup predates letters. restored: letters were saved. unchanged: the field was rejected. */
+  letters: "absent" | "restored" | "unchanged"
+}
+
+// Overwrites entries with the same day. A rejected letters field leaves stored letters alone.
+export function importBackup(json: string): ImportResult {
   if (json.length > MAX_BACKUP_CHARS) throw new Error("Backup file is too large")
   const parsed: unknown = JSON.parse(json)
   if (!isRecord(parsed)) throw new Error("Invalid backup file")
@@ -272,7 +278,10 @@ export function importAll(json: string): number {
     const stored = safeSetItem(`${PREFIX}:${key}`, { version: VERSION, data })
     if (stored) count++
   }
-  if ("letters" in parsed) restoreLettersBackup(parsed.letters)
+  let letters: ImportResult["letters"] = "absent"
+  if ("letters" in parsed) {
+    letters = restoreLettersBackup(parsed.letters) ? "restored" : "unchanged"
+  }
   if (parsed.questionnaire) saveQuestionnaire(sanitizeQuestionnaire(parsed.questionnaire))
   if (isRecord(parsed.settings)) {
     const medicationName = parsed.settings.medicationName
@@ -282,5 +291,9 @@ export function importAll(json: string): number {
       archetypeSet: isArchetypeSetId(archetypeSet) ? archetypeSet : DEFAULT_SETTINGS.archetypeSet,
     })
   }
-  return count
+  return { count, letters }
+}
+
+export function importAll(json: string): number {
+  return importBackup(json).count
 }

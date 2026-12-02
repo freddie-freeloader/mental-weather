@@ -24,7 +24,8 @@ function Column({ title, snapshot }: { title: string; snapshot: MoodSnapshot | n
   )
 }
 
-export function SnapshotCompare({ then, today }: { then: MoodSnapshot; today: MoodSnapshot | null }) {
+export function SnapshotCompare({ then, today }: { then: MoodSnapshot | null; today: MoodSnapshot | null }) {
+  if (!then && !today) return null
   return (
     <div className="snapshot-compare" data-testid="snapshot-compare">
       <Column title="Then" snapshot={then} />

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { LETTER_OPEN_EVENT, openSealedLetter, readOpenDetail, type LetterOpenDetail } from "../letters/openFlow"
+import { loadLetterFile } from "../letters/store"
 import { LetterComposer } from "./LetterComposer"
 import { LetterShelf } from "./LetterShelf"
 import { useLetterFile } from "./useLetterFile"
@@ -12,22 +13,29 @@ function noticeFor(detail: LetterOpenDetail | null): string {
   return UNAVAILABLE
 }
 
-export default function Letters({ now }: { now: Date }) {
+export default function Letters({ now, openRequestId }: { now: Date; openRequestId: string | null }) {
   const file = useLetterFile()
   const [detail, setDetail] = useState<LetterOpenDetail | null>(null)
-  const [manualId, setManualId] = useState<string | null>(null)
+  const [readingId, setReadingId] = useState<string | null>(null)
 
   useEffect(() => {
     const onOpen = (event: Event) => {
       if (!(event instanceof CustomEvent)) return
       const next = readOpenDetail(event.detail)
-      if (next) setDetail(next)
+      if (!next) return
+      setDetail(next)
+      if (next.phase === "opened") setReadingId(next.id)
     }
     window.addEventListener(LETTER_OPEN_EVENT, onOpen)
     return () => window.removeEventListener(LETTER_OPEN_EVENT, onOpen)
   }, [])
 
-  const readingId = detail?.phase === "opened" ? detail.id : manualId
+  useEffect(() => {
+    if (!openRequestId) return
+    const match = loadLetterFile().letters.find((letter) => letter.id === openRequestId)
+    if (!match || match.state !== "sealed") return
+    void openSealedLetter(match)
+  }, [openRequestId])
 
   return (
     <section className="letters-page" aria-labelledby="letters-heading">
@@ -40,10 +48,11 @@ export default function Letters({ now }: { now: Date }) {
         now={now}
         letters={file.letters}
         busyId={detail?.phase === "opening" ? detail.id : null}
+        opening={detail?.phase === "opening"}
         readingId={readingId}
         notice={noticeFor(detail)}
         onOpen={(letter) => void openSealedLetter(letter)}
-        onRead={setManualId}
+        onRead={setReadingId}
       />
     </section>
   )

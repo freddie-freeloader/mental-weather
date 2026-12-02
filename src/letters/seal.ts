@@ -3,7 +3,7 @@ import type { ChainClient } from "drand-client"
 import { QUICKNET_CHAIN, roundForReleaseMs } from "./drand"
 import { cloneSnapshot, isMoodSnapshot, type MoodSnapshot } from "./snapshot"
 
-const MAX_BODY = 4_000
+export const MAX_BODY = 4_000
 
 export interface LetterContents {
   body: string
@@ -57,7 +57,8 @@ export async function sealLetter(input: {
   client: ChainClient
 }): Promise<{ tlock: string; releaseRound: number }> {
   const body = cleanBody(input.body)
-  if (!body || body.length > MAX_BODY) throw new Error("Write a few lines before sealing.")
+  if (!body) throw new Error("Write a few lines before sealing.")
+  if (body.length > MAX_BODY) throw new Error("This letter is a bit long to seal.")
   if (Number.isNaN(Date.parse(input.writtenAt))) throw new Error("Written time is not valid.")
   const releaseRound = roundForReleaseMs(input.opensAtMs, QUICKNET_CHAIN)
   const payload = JSON.stringify({

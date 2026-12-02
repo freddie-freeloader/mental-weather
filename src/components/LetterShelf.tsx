@@ -33,7 +33,7 @@ function Paper({ letter, now }: { letter: OpenedLetter; now: Date }) {
       <p className="eyebrow">From past you</p>
       <p className="meta">Written {when(letter.writtenAt)}</p>
       <p className="letter-text">{letter.body}</p>
-      {letter.snapshot ? <SnapshotCompare then={letter.snapshot} today={today} /> : null}
+      <SnapshotCompare then={letter.snapshot} today={today} />
     </article>
   )
 }
@@ -42,6 +42,7 @@ export function LetterShelf({
   now,
   letters,
   busyId,
+  opening,
   readingId,
   notice,
   onOpen,
@@ -50,6 +51,7 @@ export function LetterShelf({
   now: Date
   letters: LetterRecord[]
   busyId: string | null
+  opening: boolean
   readingId: string | null
   notice: string
   onOpen: (letter: SealedLetter) => void
@@ -84,7 +86,7 @@ export function LetterShelf({
                 <button
                   type="button"
                   className="btn btn-primary"
-                  disabled={busyId === letter.id}
+                  disabled={opening}
                   onClick={() => onOpen(letter)}
                 >
                   {busyId === letter.id ? "Opening…" : "Open"}

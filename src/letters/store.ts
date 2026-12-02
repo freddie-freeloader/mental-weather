@@ -106,6 +106,17 @@ function parseLetter(value: unknown): LetterRecord | null {
   return null
 }
 
+function dismissedFrom(value: Record<string, unknown>): string[] {
+  const dismissedIds: string[] = []
+  if (!Array.isArray(value.dismissedIds)) return dismissedIds
+  for (const id of value.dismissedIds) {
+    if (!isId(id) || dismissedIds.includes(id)) continue
+    dismissedIds.push(id)
+    if (dismissedIds.length >= MAX_LETTERS) break
+  }
+  return dismissedIds
+}
+
 export function parseLetterFile(value: unknown): LetterFile | null {
   if (!isRecord(value) || !Array.isArray(value.letters)) return null
   const letters: LetterRecord[] = []
@@ -117,15 +128,25 @@ export function parseLetterFile(value: unknown): LetterFile | null {
     letters.push(letter)
     if (letters.length >= MAX_LETTERS) break
   }
-  const dismissedIds: string[] = []
-  if (Array.isArray(value.dismissedIds)) {
-    for (const id of value.dismissedIds) {
-      if (!isId(id) || dismissedIds.includes(id)) continue
-      dismissedIds.push(id)
-      if (dismissedIds.length >= MAX_LETTERS) break
-    }
+  return { letters, dismissedIds: dismissedFrom(value) }
+}
+
+/** A backup must keep every letter record. Dropping one would look like an empty shelf. */
+export function parseLetterBackup(value: unknown): LetterFile | null {
+  if (!isRecord(value) || !Array.isArray(value.letters)) return null
+  const letters: LetterRecord[] = []
+  const seen = new Set<string>()
+  for (const entry of value.letters) {
+    const letter = parseLetter(entry)
+    if (!letter || seen.has(letter.id) || letters.length >= MAX_LETTERS) return null
+    seen.add(letter.id)
+    letters.push(letter)
   }
-  return { letters, dismissedIds }
+  return { letters, dismissedIds: dismissedFrom(value) }
+}
+
+export function letterStorageKeyChanged(key: string | null): boolean {
+  return key === null || key === LETTERS_KEY
 }
 
 function notify(): void {
@@ -176,8 +197,17 @@ export function lettersBackup(): LetterFile | undefined {
 }
 
 export function restoreLettersBackup(value: unknown): boolean {
-  const file = parseLetterFile(value)
+  const file = parseLetterBackup(value)
   if (!file) return false
+  if (file.letters.length === 0 && file.dismissedIds.length === 0) {
+    try {
+      localStorage.removeItem(LETTERS_KEY)
+    } catch {
+      return false
+    }
+    notify()
+    return true
+  }
   return writeLetterFile(file)
 }
 

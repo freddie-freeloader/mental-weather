@@ -8,6 +8,11 @@ export default defineConfig({
   test: { include: ['src/**/*.test.ts'] },
   build: {
     chunkSizeWarningLimit: 600,
+    modulePreload: {
+      resolveDependencies(_filename, deps) {
+        return deps.filter((dep) => !dep.includes('timelock'))
+      },
+    },
     rollupOptions: {
       output: {
         manualChunks: (id) => {
@@ -16,6 +21,8 @@ export default defineConfig({
             id.includes('tlock-js') ||
             id.includes('drand-client') ||
             id.includes('@noble') ||
+            id.includes('@kevincharm') ||
+            id.includes('@stablelib') ||
             id.includes('/buffer/')
           ) {
             return 'timelock'

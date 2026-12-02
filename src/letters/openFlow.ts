@@ -29,10 +29,14 @@ function publish(detail: LetterOpenDetail): void {
   window.dispatchEvent(new CustomEvent(LETTER_OPEN_EVENT, { detail }))
 }
 
+let openingId: string | null = null
+
 export async function openSealedLetter(letter: SealedLetter): Promise<void> {
-  await Promise.resolve()
-  publish({ id: letter.id, phase: "opening" })
+  if (openingId) return
+  openingId = letter.id
   try {
+    await Promise.resolve()
+    publish({ id: letter.id, phase: "opening" })
     const client = await quicknet()
     const result = await openLetter({
       tlock: letter.tlock,
@@ -48,5 +52,7 @@ export async function openSealedLetter(letter: SealedLetter): Promise<void> {
     publish({ id: letter.id, phase: result.status })
   } catch {
     publish({ id: letter.id, phase: "unavailable" })
+  } finally {
+    openingId = null
   }
 }

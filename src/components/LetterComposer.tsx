@@ -2,7 +2,7 @@ import { useState } from "react"
 import Button from "@mui/material/Button"
 import { PansyMark } from "./PansyMark"
 import { quicknet } from "../letters/drand"
-import { sealLetter, cleanBody } from "../letters/seal"
+import { MAX_BODY, sealLetter, cleanBody } from "../letters/seal"
 import {
   OPEN_PRESETS,
   describeChoice,
@@ -28,6 +28,10 @@ export function LetterComposer({ now }: { now: Date }) {
     const body = cleanBody(text)
     if (!body) {
       setStatus("Write a few lines when you're ready.")
+      return
+    }
+    if (body.length > MAX_BODY) {
+      setStatus("This letter is a bit long to seal. A shorter one can still be kept.")
       return
     }
     const resolved = resolveOpenAt(choice, now)
@@ -91,6 +95,7 @@ export function LetterComposer({ now }: { now: Date }) {
         className="field letter-body"
         rows={10}
         value={text}
+        readOnly={busy}
         data-testid="letter-body"
         placeholder="Write as if you will open this on the day you chose."
         onChange={(event) => setText(event.target.value)}
