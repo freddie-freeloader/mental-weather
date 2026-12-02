@@ -1,4 +1,5 @@
 import { loadQuestionnaire, sanitizeQuestionnaire, saveQuestionnaire } from "./questionnaire"
+import { exportableInvitations, isInvitationsStorageKey, saveInvitations, type InvitationsConfig } from "./invitations"
 import { DEFAULT_ARCHETYPE_SET_ID, isArchetypeSetId, type ArchetypeSetId } from "./archetypes"
 import { LETTERS_KEY, lettersBackup, restoreLettersBackup } from "./letters/store"
 const VERSION = "1.0.0"
@@ -217,13 +218,14 @@ export interface Backup {
   questionnaire?: unknown
   /** Optional. Missing in backups from before letters existed. */
   letters?: unknown
+  invitations?: InvitationsConfig
 }
 
 export function exportAll(): Backup {
   const entries: Record<string, unknown> = {}
   for (let i = 0; i < localStorage.length; i++) {
     const key = localStorage.key(i)
-    if (!key?.startsWith(`${PREFIX}:`) || key === SETTINGS_KEY || key === QUESTIONNAIRE_KEY || key === LETTERS_KEY) continue
+    if (!key?.startsWith(`${PREFIX}:`) || key === SETTINGS_KEY || key === QUESTIONNAIRE_KEY || key === LETTERS_KEY || isInvitationsStorageKey(key)) continue
     try {
       const raw = localStorage.getItem(key)
       if (raw) entries[key.slice(PREFIX.length + 1)] = (JSON.parse(raw) as Versioned<unknown>).data
@@ -241,6 +243,8 @@ export function exportAll(): Backup {
   }
   const letters = lettersBackup()
   if (letters) backup.letters = letters
+  const invitations = exportableInvitations()
+  if (invitations) backup.invitations = invitations
   return backup
 }
 
@@ -283,6 +287,9 @@ export function importBackup(json: string): ImportResult {
     letters = restoreLettersBackup(parsed.letters) ? "restored" : "unchanged"
   }
   if (parsed.questionnaire) saveQuestionnaire(sanitizeQuestionnaire(parsed.questionnaire))
+  if ("invitations" in parsed && parsed.invitations !== undefined && parsed.invitations !== null) {
+    saveInvitations(parsed.invitations)
+  }
   if (isRecord(parsed.settings)) {
     const medicationName = parsed.settings.medicationName
     const archetypeSet = parsed.settings.archetypeSet
