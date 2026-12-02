@@ -11,6 +11,7 @@ import AnimalDisplay from "./components/AnimalDisplay"
 import SectionNav from "./components/SectionNav"
 import Welcome from "./components/Welcome"
 import { PansyMark } from "./components/PansyMark"
+import InstallHint from "./components/InstallHint"
 import { ArchetypeSetProvider } from "./components/ArchetypeSetProvider"
 import { useArchetypeSet } from "./components/useArchetypeSet"
 import { archetypeCopy } from "./archetypes"
@@ -205,6 +206,7 @@ function WeatherLog({ mode, onToggleTheme }: { mode: InkMode; onToggleTheme: () 
       ) : (
         <Welcome onBegin={begin} />
       )}
+      <InstallHint visible={welcomed} />
     </div>
   )
 }
