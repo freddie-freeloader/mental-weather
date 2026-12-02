@@ -10,9 +10,11 @@ import {
   dueInvitations,
   invitationMessage,
   loadInvitations,
+  noticeTag,
   noticesToSend,
   rememberNote,
   sanitizeInvitations,
+  saveInvitationList,
   saveInvitations,
   scheduledNotices,
   shouldNotify,
@@ -54,6 +56,18 @@ function config(items: Invitation[], extra: Partial<InvitationsConfig> = {}): In
     items,
     quiet: extra.quiet ?? {},
   }
+}
+
+function manyInvitations(prefix: string): Invitation[] {
+  const items: Invitation[] = []
+  for (let index = 0; index < 40; index += 1) {
+    items.push(invitation({ id: `${prefix}-${index}`, message: "word ".repeat(80), time: "08:00" }))
+  }
+  return items
+}
+
+function partKeys(): string[] {
+  return Object.keys(localStorage).filter((key) => key.startsWith("mental-weather:invitations_part_"))
 }
 
 function dueIds(stored: InvitationsConfig, iso: string, logged: Date[] = []): string[] {
@@ -185,9 +199,13 @@ describe("invitation schedule", () => {
       "2026-06-03T07:00:00.000Z",
     ])
     expect(scheduledNotices(config([invitation({ id: "morning", notify: false })]), new Date("2026-06-03T06:00:00.000Z"), ZONE)).toEqual([])
-    const snoozed = config([item], { quiet: { morning: quiet({ snoozeUntil: "2026-06-03T09:00:00.000Z" }) } })
+    const snoozeAt = new Date("2026-06-03T09:00:00.000Z")
+    const snoozed = config([item], { quiet: { morning: quiet({ snoozeUntil: snoozeAt.toISOString() }) } })
     const tags = scheduledNotices(snoozed, new Date("2026-06-03T08:00:00.000Z"), ZONE).map((entry) => entry.tag)
-    expect(tags).toContain("pansies-later-morning-snooze")
+    expect(tags).toContain(noticeTag("morning", snoozeAt))
+    const afterLog = scheduledNotices(snoozed, new Date("2026-06-03T08:00:00.000Z"), ZONE, [new Date("2026-06-03T08:30:00.000Z")])
+    expect(afterLog.map((entry) => entry.tag)).not.toContain(noticeTag("morning", snoozeAt))
+    expect(afterLog.map((entry) => entry.at.toISOString())).toContain("2026-06-04T07:00:00.000Z")
   })
 })
 
@@ -244,7 +262,7 @@ describe("invitation storage and backup", () => {
     }
     saveInvitations(config(items))
     expect(loadInvitations().items).toHaveLength(40)
-    expect(localStorage.getItem("mental-weather:invitations_part_1")).toBeTruthy()
+    expect(Object.keys(localStorage).some((key) => key.startsWith("mental-weather:invitations_part_"))).toBe(true)
     const json = JSON.stringify(exportAll())
     localStorage.clear()
     importAll(json)
@@ -261,7 +279,6 @@ describe("invitation storage and backup", () => {
     expect(logged.map((stamp) => stamp.toISOString())).toEqual([
       "2026-06-03T07:30:00.000Z",
       "2026-06-03T07:40:00.000Z",
-      "2026-06-03T07:30:00.000Z",
     ])
     const stored = config([invitation({ id: "morning" })])
     expect(dueInvitations(stored, new Date("2026-06-03T08:00:00.000Z"), ZONE, collectLoggedInstants(when))).toEqual([])
@@ -275,6 +292,82 @@ describe("invitation storage and backup", () => {
     localStorage.setItem("mental-weather:invitations", "{nope")
     expect(loadInvitations()).toEqual(defaultInvitations())
     spy.mockRestore()
+  })
+
+  it("includes a log from the previous local day", () => {
+    const now = new Date(2026, 0, 17, 0, 20, 0)
+    const loggedAt = new Date(2026, 0, 16, 23, 30, 0)
+    addWasserGlass(loggedAt)
+    expect(collectLoggedInstants(now).some((stamp) => stamp.getTime() === loggedAt.getTime())).toBe(true)
+  })
+
+  it("keeps a quiet mark when the editor saves words", () => {
+    const item = invitation({ id: "morning", message: "before" })
+    saveInvitations(config([item], { quiet: { morning: quiet({ lastNotifiedAt: "2026-06-03T08:00:00.000Z" }) } }))
+    expect(saveInvitationList(true, [{ ...item, message: "after" }])).toBe(true)
+    const saved = loadInvitations()
+    expect(saved.items[0]?.message).toBe("after")
+    expect(saved.quiet.morning?.lastNotifiedAt).toBe("2026-06-03T08:00:00.000Z")
+    expect(saveInvitationList(true, [])).toBe(true)
+    expect(loadInvitations().quiet.morning).toBeUndefined()
+  })
+
+  it("keeps the previous invitations when a later chunk write fails", () => {
+    const first = manyInvitations("item")
+    expect(saveInvitations(config(first))).toBe(true)
+    const before = partKeys()
+    expect(before.length).toBeGreaterThan(1)
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {})
+    let fresh = 0
+    const original = Storage.prototype.setItem
+    const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key: string, value: string) {
+      if (key.startsWith("mental-weather:invitations_part_") && !before.includes(key)) {
+        fresh += 1
+        if (fresh >= 2) throw new Error("full")
+      }
+      original.call(this, key, value)
+    })
+    expect(saveInvitations(config(manyInvitations("other")))).toBe(false)
+    spy.mockRestore()
+    errors.mockRestore()
+    expect(partKeys().sort()).toEqual([...before].sort())
+    expect(loadInvitations().items.map((item) => item.id)).toEqual(first.map((item) => item.id))
+  })
+
+  it("keeps chunked invitations when a small save cannot replace the manifest", () => {
+    const first = manyInvitations("item")
+    expect(saveInvitations(config(first))).toBe(true)
+    const before = partKeys()
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {})
+    const original = Storage.prototype.setItem
+    const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key: string, value: string) {
+      if (key === "mental-weather:invitations") throw new Error("full")
+      original.call(this, key, value)
+    })
+    expect(saveInvitations(config([invitation({ id: "small" })]))).toBe(false)
+    spy.mockRestore()
+    errors.mockRestore()
+    expect(partKeys().sort()).toEqual([...before].sort())
+    expect(loadInvitations().items.map((item) => item.id)).toEqual(first.map((item) => item.id))
+  })
+
+  it("still reads invitations saved before chunk generations", () => {
+    const record = {
+      item: invitation({ id: "kept", message: "hello" }),
+      quiet: quiet({ letGoOn: "2026-06-02" }),
+    }
+    localStorage.setItem(
+      "mental-weather:invitations_part_1",
+      JSON.stringify({ version: "1.0.0", data: { records: [record] } }),
+    )
+    localStorage.setItem(
+      "mental-weather:invitations",
+      JSON.stringify({ version: "1.0.0", data: { enabled: true, items: [], quiet: {}, parts: 1 } }),
+    )
+    const loaded = loadInvitations()
+    expect(loaded.enabled).toBe(true)
+    expect(loaded.items.map((item) => item.id)).toEqual(["kept"])
+    expect(loaded.quiet.kept?.letGoOn).toBe("2026-06-02")
   })
 
   it("gives a new invitation every day and leaves notices off", () => {

@@ -99,7 +99,7 @@ export function loadInvitations(): InvitationsConfig {
     const parts = partsCount(versioned.data)
     if (parts > 0) {
       const enabled = readBool(field(versioned.data, "enabled"), false)
-      return configFromRecords(enabled, loadParts(parts))
+      return configFromRecords(enabled, loadParts(readGeneration(versioned.data), parts))
     }
     return sanitizeInvitations(versioned.data)
   } catch (error) {
@@ -108,29 +108,28 @@ export function loadInvitations(): InvitationsConfig {
   }
 }
 
-export function saveInvitations(input: unknown): void {
+// Keeps quiet marks already stored, so an open editor cannot wipe a newer snooze or notice.
+export function saveInvitationList(enabled: boolean, items: Invitation[]): boolean {
+  const stored = loadInvitations()
+  return saveInvitations({ enabled, items, quiet: onlyKnown(stored.quiet, items) })
+}
+
+export function saveInvitations(input: unknown): boolean {
   const clean = sanitizeInvitations(input)
   const inline = { version: VERSION, data: { enabled: clean.enabled, items: clean.items, quiet: clean.quiet } }
   if (JSON.stringify(inline).length <= MAX_DATA_SIZE) {
+    if (!safeSetItem(INVITATIONS_KEY, inline)) return false
     removePartKeys()
-    safeSetItem(INVITATIONS_KEY, inline)
     announce(INVITATIONS_EVENT)
-    return
+    return true
   }
   const records: StoredRecord[] = clean.items.map((item) => ({
     item,
     quiet: clean.quiet[item.id] ?? emptyQuiet(),
   }))
-  const chunks = packRecords(records)
-  removePartKeys()
-  chunks.forEach((chunk, index) => {
-    safeSetItem(partKey(index + 1), { version: VERSION, data: { records: chunk } })
-  })
-  safeSetItem(INVITATIONS_KEY, {
-    version: VERSION,
-    data: { enabled: clean.enabled, items: [], quiet: {}, parts: chunks.length },
-  })
+  if (!saveChunked(clean.enabled, packRecords(records))) return false
   announce(INVITATIONS_EVENT)
+  return true
 }
 
 export function exportableInvitations(): InvitationsConfig | null {
@@ -197,14 +196,23 @@ export function announceNoted(): void {
 }
 
 export function collectLoggedInstants(now = new Date()): Date[] {
+  const earlier = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12, 0, 0)
   const stamps: string[] = []
+  const seen = new Set<string>()
+  const push = (stamp: string) => {
+    if (seen.has(stamp)) return
+    seen.add(stamp)
+    stamps.push(stamp)
+  }
   try {
-    for (const stamp of loadCoffeeToday(now).events) stamps.push(stamp)
-    for (const stamp of loadWasserToday(now).glasses) stamps.push(stamp)
+    for (const stamp of loadCoffeeToday(now).events) push(stamp)
+    for (const stamp of loadCoffeeToday(earlier).events) push(stamp)
+    for (const stamp of loadWasserToday(now).glasses) push(stamp)
+    for (const stamp of loadWasserToday(earlier).glasses) push(stamp)
   } catch (error) {
     console.error("Failed to read logged times", error)
   }
-  for (const stamp of loadNotedStamps()) stamps.push(stamp)
+  for (const stamp of loadNotedStamps()) push(stamp)
   const instants: Date[] = []
   for (const stamp of stamps) {
     const parsed = Date.parse(stamp)
@@ -253,7 +261,22 @@ export function noticesToSend(config: InvitationsConfig, due: readonly DueInvita
   })
 }
 
-export function scheduledNotices(config: InvitationsConfig, now: Date, timeZone: string): ScheduledNotice[] {
+export function noticeTag(id: string, at: Date): string {
+  return `pansies-${id}-${at.getTime()}`
+}
+
+export function noticeInstant(dueAt: Date, mark: QuietMark | undefined): Date {
+  const snooze = mark ? Date.parse(mark.snoozeUntil) : Number.NaN
+  if (!Number.isNaN(snooze) && snooze > dueAt.getTime()) return new Date(snooze)
+  return dueAt
+}
+
+export function scheduledNotices(
+  config: InvitationsConfig,
+  now: Date,
+  timeZone: string,
+  loggedAt: readonly Date[] = [],
+): ScheduledNotice[] {
   if (!config.enabled || Number.isNaN(now.getTime())) return []
   const out: ScheduledNotice[] = []
   for (const invitation of config.items) {
@@ -264,19 +287,17 @@ export function scheduledNotices(config: InvitationsConfig, now: Date, timeZone:
         id: invitation.id,
         at: next,
         message: invitationMessage(invitation),
-        tag: `pansies-later-${invitation.id}`,
+        tag: noticeTag(invitation.id, next),
       })
     }
-    const mark = config.quiet[invitation.id]
-    const snooze = mark ? Date.parse(mark.snoozeUntil) : Number.NaN
-    if (!Number.isNaN(snooze) && snooze > now.getTime()) {
-      out.push({
-        id: invitation.id,
-        at: new Date(snooze),
-        message: invitationMessage(invitation),
-        tag: `pansies-later-${invitation.id}-snooze`,
-      })
-    }
+    const snoozeAt = snoozeStillDue(invitation, config.quiet[invitation.id], now, timeZone, loggedAt)
+    if (!snoozeAt) continue
+    out.push({
+      id: invitation.id,
+      at: snoozeAt,
+      message: invitationMessage(invitation),
+      tag: noticeTag(invitation.id, snoozeAt),
+    })
   }
   return out
 }
@@ -345,6 +366,25 @@ function nextInstant(invitation: Invitation, now: Date, timeZone: string, mark: 
   return null
 }
 
+function snoozeStillDue(
+  invitation: Invitation,
+  mark: QuietMark | undefined,
+  now: Date,
+  timeZone: string,
+  loggedAt: readonly Date[],
+): Date | null {
+  const snooze = mark ? Date.parse(mark.snoozeUntil) : Number.NaN
+  if (Number.isNaN(snooze) || snooze <= now.getTime()) return null
+  const atSnooze = new Date(snooze)
+  const still = dueInvitations(
+    { enabled: true, items: [invitation], quiet: { [invitation.id]: mark ?? emptyQuiet() } },
+    atSnooze,
+    timeZone,
+    loggedAt,
+  )
+  return still.length > 0 ? atSnooze : null
+}
+
 function loggedSince(loggedAt: readonly Date[], dueAt: Date): boolean {
   const due = dueAt.getTime()
   for (const stamp of loggedAt) {
@@ -388,10 +428,10 @@ function configFromRecords(enabled: boolean, records: StoredRecord[]): Invitatio
   return { enabled, items, quiet }
 }
 
-function loadParts(count: number): StoredRecord[] {
+function loadParts(generation: string, count: number): StoredRecord[] {
   const records: StoredRecord[] = []
   for (let index = 1; index <= count; index += 1) {
-    const versioned = validateVersionedData<unknown>(safeGetItem(partKey(index)))
+    const versioned = validateVersionedData<unknown>(safeGetItem(partKey(generation, index)))
     if (!versioned) continue
     const raw = field(versioned.data, "records")
     if (!Array.isArray(raw)) continue
@@ -403,23 +443,61 @@ function loadParts(count: number): StoredRecord[] {
   return records
 }
 
+function saveChunked(enabled: boolean, chunks: StoredRecord[][]): boolean {
+  const generation = newGeneration()
+  const written: string[] = []
+  for (let index = 0; index < chunks.length; index += 1) {
+    const key = partKey(generation, index + 1)
+    const stored = safeSetItem(key, { version: VERSION, data: { records: chunks[index] } })
+    if (!stored) {
+      for (const saved of written) safeRemoveItem(saved)
+      return false
+    }
+    written.push(key)
+  }
+  const manifest = safeSetItem(INVITATIONS_KEY, {
+    version: VERSION,
+    data: { enabled, items: [], quiet: {}, parts: chunks.length, generation },
+  })
+  if (!manifest) {
+    for (const saved of written) safeRemoveItem(saved)
+    return false
+  }
+  removePartKeys(generation)
+  return true
+}
+
 function readRecord(value: unknown): StoredRecord | null {
   const item = readInvitation(field(value, "item"))
   if (!item) return null
   return { item, quiet: readMark(field(value, "quiet")) }
 }
 
-function removePartKeys(): void {
+function removePartKeys(keepGeneration?: string): void {
+  const keepPrefix = keepGeneration ? `${INVITATIONS_PART_PREFIX}${keepGeneration}_` : ""
   const keys: string[] = []
   for (let index = 0; index < localStorage.length; index += 1) {
     const key = localStorage.key(index)
-    if (key && key.startsWith(INVITATIONS_PART_PREFIX)) keys.push(key)
+    if (!key || !key.startsWith(INVITATIONS_PART_PREFIX)) continue
+    if (keepPrefix.length > 0 && key.startsWith(keepPrefix)) continue
+    keys.push(key)
   }
   for (const key of keys) safeRemoveItem(key)
 }
 
-function partKey(index: number): string {
-  return `${INVITATIONS_PART_PREFIX}${index}`
+function partKey(generation: string, index: number): string {
+  if (generation.length === 0) return `${INVITATIONS_PART_PREFIX}${index}`
+  return `${INVITATIONS_PART_PREFIX}${generation}_${index}`
+}
+
+function readGeneration(data: unknown): string {
+  const value = field(data, "generation")
+  if (typeof value !== "string" || !/^[a-zA-Z0-9]{1,40}$/.test(value)) return ""
+  return value
+}
+
+function newGeneration(): string {
+  return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
 }
 
 function partsCount(data: unknown): number {

@@ -35,11 +35,11 @@ export default function InvitationHost({ now, showCard }: Props) {
     const zone = localTimeZone()
     const config = loadInvitations()
     const logged = collectLoggedInstants(now)
-    return { zone, due: dueInvitations(config, now, zone, logged), config, revision }
+    return { zone, due: dueInvitations(config, now, zone, logged), config, logged, revision }
   }, [now, revision])
 
   useEffect(() => {
-    void publishNotices(snapshot.config, snapshot.due, now, snapshot.zone)
+    void publishNotices(snapshot.config, snapshot.due, now, snapshot.zone, snapshot.logged)
   }, [snapshot, now])
 
   if (!showCard || snapshot.due.length === 0) return null

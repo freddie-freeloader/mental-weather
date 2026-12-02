@@ -33,6 +33,7 @@ const WEEKDAYS: Readonly<Record<string, number>> = {
 }
 
 const instantCache = new Map<string, Date | null>()
+const formatters = new Map<string, Intl.DateTimeFormat>()
 
 export function localTimeZone(): string {
   try {
@@ -45,18 +46,7 @@ export function localTimeZone(): string {
 }
 
 export function zonedClock(now: Date, timeZone: string): ZonedClock {
-  const fmt = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    weekday: "short",
-    hourCycle: "h23",
-  })
-  const parts = fmt.formatToParts(now)
+  const parts = formatter(timeZone).formatToParts(now)
   const year = numberPart(parts, "year")
   const month = numberPart(parts, "month")
   const day = numberPart(parts, "day")
@@ -176,6 +166,24 @@ function parseWall(date: string, time: string): Wall | null {
     hour: Number(clock[1]),
     minute: Number(clock[2]),
   }
+}
+
+function formatter(timeZone: string): Intl.DateTimeFormat {
+  const cached = formatters.get(timeZone)
+  if (cached) return cached
+  const created = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    weekday: "short",
+    hourCycle: "h23",
+  })
+  formatters.set(timeZone, created)
+  return created
 }
 
 function textPart(parts: Intl.DateTimeFormatPart[], type: Intl.DateTimeFormatPartTypes): string {

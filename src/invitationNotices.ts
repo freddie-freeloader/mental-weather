@@ -5,15 +5,21 @@
 
 import {
   markNotified,
-  scheduledNotices,
+  noticeInstant,
+  noticeTag,
   noticesToSend,
+  scheduledNotices,
   type DueInvitation,
   type InvitationsConfig,
   type ScheduledNotice,
 } from "./invitations"
 
-const LATER_PREFIX = "pansies-later-"
 let scheduledSignature = ""
+
+export interface NoticePlan {
+  immediate: DueInvitation[]
+  scheduled: ScheduledNotice[]
+}
 
 export function triggerConstructor(host: object): (new (timestamp: number) => object) | null {
   const value = Reflect.get(host, "TimestampTrigger")
@@ -32,21 +38,53 @@ export async function askNotificationPermission(host: object = window): Promise<
   }
 }
 
+export function noticePlan(
+  config: InvitationsConfig,
+  due: readonly DueInvitation[],
+  now: Date,
+  timeZone: string,
+  permission: NotificationPermission | "unsupported",
+  loggedAt: readonly Date[] = [],
+): NoticePlan {
+  if (!config.enabled || permission !== "granted") return { immediate: [], scheduled: [] }
+  return {
+    immediate: noticesToSend(config, due, now),
+    scheduled: scheduledNotices(config, now, timeZone, loggedAt),
+  }
+}
+
+export function splitDelivered<T extends { tag: string }>(items: readonly T[], knownTags: ReadonlySet<string>): { show: T[]; seen: T[] } {
+  const show: T[] = []
+  const seen: T[] = []
+  for (const item of items) {
+    if (knownTags.has(item.tag)) seen.push(item)
+    else show.push(item)
+  }
+  return { show, seen }
+}
+
 export async function publishNotices(
   config: InvitationsConfig,
   due: readonly DueInvitation[],
   now: Date,
   timeZone: string,
+  loggedAt: readonly Date[] = [],
 ): Promise<void> {
   try {
-    if (!config.enabled) return
-    if (currentPermission() !== "granted") return
-    const pending = noticesToSend(config, due, now)
-    if (pending.length > 0) {
-      markNotified(pending.map((item) => item.invitation.id), now)
-      for (const item of pending) await showNow(item.message, `pansies-now-${item.invitation.id}`)
+    const permission = currentPermission()
+    const plan = noticePlan(config, due, now, timeZone, permission, loggedAt)
+    if (permission === "granted" && plan.immediate.length > 0) {
+      const known = await knownTags()
+      const tagged = plan.immediate.map((item) => ({
+        item,
+        tag: noticeTag(item.invitation.id, noticeInstant(item.dueAt, config.quiet[item.invitation.id])),
+      }))
+      const split = splitDelivered(tagged, known)
+      const ids = [...split.seen, ...split.show].map((entry) => entry.item.invitation.id)
+      markNotified(ids, now)
+      for (const entry of split.show) await showNow(entry.item.message, entry.tag)
     }
-    await syncTriggers(scheduledNotices(config, now, timeZone))
+    await syncTriggers(plan.scheduled)
   } catch (error) {
     console.error("Invitation notice skipped", error)
   }
@@ -57,20 +95,21 @@ export function resetNoticeSchedule(): void {
 }
 
 async function syncTriggers(plan: ScheduledNotice[]): Promise<void> {
-  const Trigger = triggerConstructor(window)
-  if (!Trigger) return
   if (!("serviceWorker" in navigator)) return
   const reg = await navigator.serviceWorker.getRegistration()
   if (!reg) return
   const signature = JSON.stringify(plan.map((item) => [item.tag, item.at.getTime(), item.message]))
   if (signature === scheduledSignature) return
-  await closeLater(reg)
-  for (const item of plan) {
-    const options = withTrigger({ body: item.message, tag: item.tag }, new Trigger(item.at.getTime()))
-    try {
-      await reg.showNotification("Pansies", options)
-    } catch {
-      // This browser noticed the trigger and declined to keep it.
+  await closePending(reg)
+  const Trigger = triggerConstructor(window)
+  if (Trigger) {
+    for (const item of plan) {
+      const options = withTrigger({ body: item.message, tag: item.tag }, new Trigger(item.at.getTime()))
+      try {
+        await reg.showNotification("Pansies", options)
+      } catch {
+        // This browser noticed the trigger and declined to keep it.
+      }
     }
   }
   scheduledSignature = signature
@@ -96,19 +135,50 @@ async function showNow(message: string, tag: string): Promise<void> {
   }
 }
 
-async function closeLater(reg: ServiceWorkerRegistration): Promise<void> {
+async function knownTags(): Promise<Set<string>> {
+  const tags = new Set<string>()
+  if (!("serviceWorker" in navigator)) return tags
+  const reg = await navigator.serviceWorker.getRegistration()
+  if (!reg) return tags
+  for (const note of await listNotices(reg, true)) tags.add(note.tag)
+  return tags
+}
+
+async function closePending(reg: ServiceWorkerRegistration): Promise<void> {
+  const shown = new Set<string>()
+  for (const note of await listNotices(reg, false)) shown.add(note.tag)
+  for (const note of await listNotices(reg, true)) {
+    if (!note.tag.startsWith("pansies-")) continue
+    if (shown.has(note.tag)) continue
+    note.close()
+  }
+}
+
+interface ListedNotice {
+  tag: string
+  close: () => void
+}
+
+async function listNotices(reg: ServiceWorkerRegistration, includeTriggered: boolean): Promise<ListedNotice[]> {
   const getter = Reflect.get(reg, "getNotifications")
-  if (typeof getter !== "function") return
-  const result: unknown = await Reflect.apply(getter, reg, [{ includeTriggered: true }])
-  if (!Array.isArray(result)) return
+  if (typeof getter !== "function") return []
+  const args: object[] = includeTriggered ? [{ includeTriggered: true }] : []
+  const result: unknown = await Reflect.apply(getter, reg, args)
+  if (!Array.isArray(result)) return []
+  const notes: ListedNotice[] = []
   for (const entry of result) {
     if (typeof entry !== "object" || entry === null) continue
     const tag = Reflect.get(entry, "tag")
     const close = Reflect.get(entry, "close")
-    if (typeof tag !== "string" || !tag.startsWith(LATER_PREFIX)) continue
-    if (typeof close !== "function") continue
-    Reflect.apply(close, entry, [])
+    if (typeof tag !== "string" || typeof close !== "function") continue
+    notes.push({
+      tag,
+      close: () => {
+        Reflect.apply(close, entry, [])
+      },
+    })
   }
+  return notes
 }
 
 function withTrigger(base: NotificationOptions, trigger: object): NotificationOptions {

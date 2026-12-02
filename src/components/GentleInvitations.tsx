@@ -8,10 +8,9 @@ import {
   createInvitation,
   invitationMessage,
   loadInvitations,
-  saveInvitations,
+  saveInvitationList,
   type Invitation,
   type InvitationsConfig,
-  type QuietMark,
 } from "../invitations"
 
 const DAYS: readonly { value: number; short: string; long: string }[] = [
@@ -45,9 +44,10 @@ export default function GentleInvitations() {
   }, [config.items])
 
   const commit = (next: InvitationsConfig) => {
-    configRef.current = next
-    setConfig(next)
-    saveInvitations(next)
+    if (!saveInvitationList(next.enabled, next.items)) return
+    const saved = loadInvitations()
+    configRef.current = saved
+    setConfig(saved)
   }
 
   const update = (id: string, patch: Partial<Invitation>) => {
@@ -68,11 +68,7 @@ export default function GentleInvitations() {
     const words = invitationMessage(item)
     const preview = words.length > 80 ? `${words.slice(0, 77)}...` : words
     if (!window.confirm(`Remove this invitation?\n\n${preview}\n\nYou can add another any time.`)) return
-    const quiet: Record<string, QuietMark> = {}
-    for (const [key, mark] of Object.entries(config.quiet)) {
-      if (key !== item.id) quiet[key] = mark
-    }
-    commit({ ...config, items: config.items.filter((entry) => entry.id !== item.id), quiet })
+    commit({ ...config, items: config.items.filter((entry) => entry.id !== item.id) })
   }
 
   const enableNotify = async (id: string) => {
