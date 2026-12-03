@@ -7,11 +7,13 @@ It is a sister to [Ophelia's Rosemaries](https://github.com/freddie-freeloader/h
 - No backend. Check-ins need no network
 - Data stays in the browser (`localStorage`), one entry per check-in per day
 - Letters to future you are the exception: sealing and opening ask the public [drand quicknet](https://drand.love) network (`https://api.drand.sh`) for a time beacon. The words are not sent. They stay in this browser, timelocked, so they cannot be read before the chosen day, including by looking in storage. If drand cannot be reached, the letter waits. The page's content security policy allows that one connection and nothing else.
-- React + Vite + TypeScript + Material UI
+- Elm 0.19 draws the top bar. React, Vite, TypeScript, and Material UI still draw the screens
 
 ## Structure
 
-- `src/App.tsx`: welcome, theme, and section navigation
+- `src/Main.elm`: top bar, brand, and section navigation, through ports in `src/bridge.ts`
+- `vendor/ophelias-flowers`: shared Elm views and `flowers.css`. The shell imports both from this submodule
+- `src/App.tsx`: welcome, greeting, and the screens
 - `src/theme.ts`: sage, wax, and paper palette shared with Rosemaries
 - `src/components/`: morning / evening check-in forms, animal archetype display, shared fields
 - `src/storage.ts`: `localStorage` persistence
@@ -25,6 +27,8 @@ It is a sister to [Ophelia's Rosemaries](https://github.com/freddie-freeloader/h
 ## Development
 
 ```bash
+git clone --recurse-submodules <repo>
+# or, after a normal clone: git submodule update --init
 npm install
 npm run dev      # dev server
 npm run build    # static build in dist/

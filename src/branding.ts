@@ -3,10 +3,14 @@ export const WELCOME_KEY = "ophelia-pansies-seen-welcome"
 
 export type InkMode = "light" | "dark"
 
+export function isInkMode(value: unknown): value is InkMode {
+  return value === "light" || value === "dark"
+}
+
 export function readInkMode(): InkMode {
   try {
     const saved = localStorage.getItem(THEME_KEY)
-    if (saved === "light" || saved === "dark") return saved
+    if (isInkMode(saved)) return saved
   } catch {
     return "dark"
   }
