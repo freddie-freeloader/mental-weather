@@ -1,4 +1,4 @@
-@import "./flowers.css";
+@import "../vendor/ophelias-flowers/flowers.css";
 
 html {
   background: var(--color-paper);

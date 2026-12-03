@@ -12,8 +12,7 @@ It is a sister to [Ophelia's Rosemaries](https://github.com/freddie-freeloader/h
 ## Structure
 
 - `src/Main.elm`: top bar, brand, and section navigation, through ports in `src/bridge.ts`
-- `vendor/ophelias-flowers`: git submodule for shared Elm. `Flowers.name` comes from there
-- `src/Flowers/` and `src/flowers.css`: shared views and the shared sheet, waiting to move into that submodule
+- `vendor/ophelias-flowers`: shared Elm views and `flowers.css`. The shell imports both from this submodule
 - `src/App.tsx`: welcome, greeting, and the screens
 - `src/theme.ts`: sage, wax, and paper palette shared with Rosemaries
 - `src/components/`: morning / evening check-in forms, animal archetype display, shared fields
