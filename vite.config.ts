@@ -1,5 +1,6 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
+import elmPlugin from 'vite-plugin-elm'
 import { VitePWA } from 'vite-plugin-pwa'
 
 // The service worker precaches the app shell only. Check-ins stay in localStorage
@@ -8,6 +9,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 export default defineConfig({
   base: './',
   plugins: [
+    elmPlugin({ debug: false }),
     react(),
     VitePWA({
       disable: Boolean(process.env.VITEST),

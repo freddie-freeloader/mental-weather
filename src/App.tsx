@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react"
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
 import { ThemeProvider } from "@mui/material/styles"
 import CssBaseline from "@mui/material/CssBaseline"
 import { Box } from "@mui/material"
@@ -8,16 +8,16 @@ import ZiggyStardustOMeter from "./components/ZiggyStardustOMeter"
 import CoffeeTab from "./components/CoffeeTab"
 import WasserTab from "./components/WasserTab"
 import AnimalDisplay from "./components/AnimalDisplay"
-import SectionNav from "./components/SectionNav"
 import Welcome from "./components/Welcome"
-import { PansyMark } from "./components/PansyMark"
 import InstallHint from "./components/InstallHint"
 import InvitationHost from "./components/InvitationHost"
 import { ArchetypeSetProvider } from "./components/ArchetypeSetProvider"
 import { useArchetypeSet } from "./components/useArchetypeSet"
 import { archetypeCopy } from "./archetypes"
 import { createPansiesTheme } from "./theme"
-import { THEME_KEY, WELCOME_KEY, applyInkMode, readInkMode, type InkMode } from "./branding"
+import { WELCOME_KEY, isInkMode, readInkMode, type InkMode } from "./branding"
+import { publishLabels, publishWelcomed, requestSection, subscribeShell } from "./bridge"
+import { ANIMAL_SECTION, LETTERS_SECTION, bootSection, sectionLabels } from "./shell/sections"
 
 const History = lazy(() => import("./components/History"))
 const Customize = lazy(() => import("./components/Customize"))
@@ -25,26 +25,6 @@ const TherapistSummary = lazy(() => import("./components/TherapistSummary"))
 const GentleInsights = lazy(() => import("./components/GentleInsights"))
 const Letters = lazy(() => import("./components/Letters"))
 const WaitingLetter = lazy(() => import("./components/WaitingLetter"))
-
-const TAB_ANIMAL = 2
-
-function tabLabels(archetypeTab: string): string[] {
-  return [
-    "Morning Check-In",
-    "Evening Check-In",
-    archetypeTab,
-    "History",
-    "Coffee",
-    "Wasser",
-    "Ziggy",
-    "Customize",
-    "For a visit",
-    "Noticing",
-    "Letters",
-  ]
-}
-
-const LETTERS_TAB = 10
 
 function greeting(now: Date): string {
   const hour = now.getHours()
@@ -76,29 +56,28 @@ export default function App() {
   const theme = useMemo(() => createPansiesTheme(mode), [mode])
 
   useEffect(() => {
-    applyInkMode(mode)
-    try {
-      localStorage.setItem(THEME_KEY, mode)
-    } catch {
-      return
-    }
-  }, [mode])
+    return subscribeShell({
+      onTheme: (next) => {
+        if (isInkMode(next)) setMode(next)
+      },
+    })
+  }, [])
 
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
       <ArchetypeSetProvider>
-        <WeatherLog mode={mode} onToggleTheme={() => setMode((current) => (current === "dark" ? "light" : "dark"))} />
+        <WeatherLog />
       </ArchetypeSetProvider>
     </ThemeProvider>
   )
 }
 
-function WeatherLog({ mode, onToggleTheme }: { mode: InkMode; onToggleTheme: () => void }) {
+function WeatherLog() {
   const { set } = useArchetypeSet()
   const copy = archetypeCopy(set)
-  const tabs = tabLabels(copy.tabLabel)
-  const [currentTab, setCurrentTab] = useState(() => (new Date().getHours() >= 16 ? 1 : 0))
+  const labels = useMemo(() => sectionLabels(copy.tabLabel), [copy.tabLabel])
+  const [currentTab, setCurrentTab] = useState(bootSection)
   const [analysisKey, setAnalysisKey] = useState(0)
   const [welcomed, setWelcomed] = useState(() => {
     try {
@@ -109,6 +88,31 @@ function WeatherLog({ mode, onToggleTheme }: { mode: InkMode; onToggleTheme: () 
   })
   const [now, setNow] = useState(() => new Date())
   const [letterToOpen, setLetterToOpen] = useState<string | null>(null)
+
+  const begin = useCallback(() => {
+    try {
+      localStorage.setItem(WELCOME_KEY, "1")
+    } catch {
+      // The check-in still opens for this visit.
+    }
+    setWelcomed(true)
+    publishWelcomed()
+  }, [])
+
+  useEffect(() => {
+    publishLabels(labels)
+  }, [labels])
+
+  useEffect(() => {
+    return subscribeShell({
+      onSection: setCurrentTab,
+      onGoHome: () => {
+        begin()
+        setCurrentTab(0)
+        window.scrollTo({ top: 0 })
+      },
+    })
+  }, [begin])
 
   useEffect(() => {
     const refresh = () => setNow(new Date())
@@ -123,45 +127,14 @@ function WeatherLog({ mode, onToggleTheme }: { mode: InkMode; onToggleTheme: () 
     }
   }, [])
 
-  const begin = () => {
-    try {
-      localStorage.setItem(WELCOME_KEY, "1")
-    } catch {
-      // The check-in still opens for this visit.
-    }
-    setWelcomed(true)
-  }
-
-  const goHome = () => {
-    begin()
-    setCurrentTab(0)
-    window.scrollTo({ top: 0 })
-  }
-
   const handleEveningSaved = () => {
     setAnalysisKey((k) => k + 1)
-    setCurrentTab(TAB_ANIMAL)
+    requestSection(ANIMAL_SECTION)
     window.scrollTo({ top: 0 })
   }
 
   return (
-    <div className="app">
-      <header className="topbar">
-        <button type="button" className="brand" onClick={goHome}>
-          <PansyMark />
-          <span className="brand-copy">
-            <span className="brand-kicker">Ophelia's</span>
-            <span className="brand-title">Pansies</span>
-          </span>
-        </button>
-        {welcomed && (
-          <SectionNav labels={tabs} current={currentTab} onSelect={setCurrentTab} />
-        )}
-        <button type="button" className="btn btn-ghost theme-btn" onClick={onToggleTheme}>
-          {mode === "dark" ? "Light" : "Dark"}
-        </button>
-      </header>
-
+    <>
       {welcomed ? (
         <>
           <p className="today">{todayLabel(now)}</p>
@@ -173,7 +146,7 @@ function WeatherLog({ mode, onToggleTheme }: { mode: InkMode; onToggleTheme: () 
                 now={now}
                 onRead={(id) => {
                   setLetterToOpen(id)
-                  setCurrentTab(LETTERS_TAB)
+                  requestSection(LETTERS_SECTION)
                   window.scrollTo({ top: 0 })
                 }}
               />
@@ -221,7 +194,7 @@ function WeatherLog({ mode, onToggleTheme }: { mode: InkMode; onToggleTheme: () 
                 <GentleInsights />
               </Suspense>
             </TabPanel>
-            <TabPanel value={currentTab} index={LETTERS_TAB}>
+            <TabPanel value={currentTab} index={LETTERS_SECTION}>
               <Suspense fallback={null}>
                 <Letters now={now} openRequestId={letterToOpen} />
               </Suspense>
@@ -232,6 +205,6 @@ function WeatherLog({ mode, onToggleTheme }: { mode: InkMode; onToggleTheme: () 
         <Welcome onBegin={begin} />
       )}
       <InstallHint visible={welcomed} />
-    </div>
+    </>
   )
 }
