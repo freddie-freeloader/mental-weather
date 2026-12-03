@@ -78,12 +78,9 @@ function tabIndex(button: HTMLButtonElement): number | null {
 function onNavKey(event: KeyboardEvent): void {
   const ports = elm?.ports
   if (!ports) return
-  if (!(event.target instanceof Element)) return
-  const nav = event.target.closest(".section-nav")
-  if (!(nav instanceof HTMLElement)) return
 
   if (event.key === "Escape") {
-    const toggle = nav.querySelector(".more-toggle")
+    const toggle = document.querySelector(".section-nav .more-toggle")
     if (!(toggle instanceof HTMLButtonElement)) return
     if (toggle.getAttribute("aria-expanded") !== "true") return
     event.preventDefault()
@@ -91,6 +88,9 @@ function onNavKey(event: KeyboardEvent): void {
     return
   }
 
+  if (!(event.target instanceof Element)) return
+  const nav = event.target.closest(".section-nav")
+  if (!(nav instanceof HTMLElement)) return
   if (!isNavKey(event.key)) return
   const visible = visibleTabs(nav)
   const active = document.activeElement
