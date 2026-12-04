@@ -1,5 +1,5 @@
 import { MEDICATION_TOKEN, visibleQuestions, loadQuestionnaire, type Question, type QuestionType } from "../questionnaire"
-import { loadSettings, loadToday, type CheckInKind } from "../storage"
+import { DEFAULT_SETTINGS, loadSettings, loadToday, type CheckInKind } from "../storage"
 
 export interface CheckInField {
   id: string
@@ -30,7 +30,7 @@ export function checkInFlags(kind: CheckInKind, title: string): CheckInFlags {
     title,
     notice: existing ? "Loaded existing report for today" : "",
     medicationToken: MEDICATION_TOKEN,
-    medicationFallback: settings.medicationName,
+    medicationFallback: DEFAULT_SETTINGS.medicationName,
     questions: questions.map((question) => fieldFor(question, existing, settings.medicationName)),
   }
 }
@@ -42,9 +42,9 @@ function fieldFor(question: Question, existing: Record<string, unknown> | null, 
     label: question.label,
     kind: question.type,
     min: question.min ?? 0,
-    max: question.max ?? 0,
+    max: question.type === "slider" ? (question.max ?? 4) : (question.max ?? 0),
     step: question.step ?? 1,
-    hasMax: question.max !== undefined,
+    hasMax: question.type === "slider" || question.max !== undefined,
     placeholder: question.placeholder ?? "",
     value: fieldValue(question, existing, medicationName),
   }

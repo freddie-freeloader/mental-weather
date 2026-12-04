@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest"
 import { checkInFlags } from "./snapshot"
 import { saveCheckIn } from "./save"
 import { DEFAULT_QUESTIONNAIRE, saveQuestionnaire, type Questionnaire } from "../questionnaire"
-import { loadToday, saveToday } from "../storage"
+import { loadToday, saveSettings, saveToday } from "../storage"
 
 function questionnaire(label: string): Questionnaire {
   return {
@@ -39,6 +39,29 @@ describe("check-in snapshot", () => {
     expect(flags.notice).toBe("Loaded existing report for today")
     expect(flags.questions.map((question) => question.id)).toEqual(["kept"])
     expect(flags.questions[0]?.value).toBe("already")
+  })
+
+  it("labels a cleared medication name with the default, not the saved one", () => {
+    saveSettings({ medicationName: "Quetiapine" })
+    const flags = checkInFlags("morning", "Morning Check-In")
+    expect(flags.medicationFallback).toBe("Promethazine")
+    expect(flags.questions.find((question) => question.id === "medicationName")?.value).toBe("Quetiapine")
+  })
+
+  it("gives a slider without a maximum room to move", () => {
+    saveQuestionnaire({
+      morning: [
+        { id: "mood", section: "Mood", label: "Mood", type: "slider", min: 0 },
+        { id: "dose", section: "Mood", label: "Dose", type: "number", min: 0 },
+      ],
+      evening: DEFAULT_QUESTIONNAIRE.evening,
+    })
+    const flags = checkInFlags("morning", "Morning Check-In")
+    const mood = flags.questions.find((question) => question.id === "mood")
+    const dose = flags.questions.find((question) => question.id === "dose")
+    expect(mood?.max).toBe(4)
+    expect(mood?.hasMax).toBe(true)
+    expect(dose?.hasMax).toBe(false)
   })
 
   it("follows a questionnaire edit", () => {

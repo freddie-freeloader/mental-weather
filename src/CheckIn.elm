@@ -1,4 +1,4 @@
-port module CheckIn exposing (Model, view)
+port module CheckIn exposing (Model, Question, steppedValue, view)
 
 {-| The morning and evening check-in.
 
@@ -401,34 +401,48 @@ nudge questionId direction =
     List.map
         (\question ->
             if question.id == questionId then
-                { question | value = stepped question direction }
+                { question | value = steppedValue question direction }
 
             else
                 question
         )
 
 
-stepped : Question -> Float -> String
-stepped question direction =
+steppedValue : Question -> Float -> String
+steppedValue question direction =
     let
         current =
-            String.toFloat question.value |> Maybe.withDefault 0
+            String.toFloat question.value |> Maybe.withDefault question.min
 
-        moved =
-            current + direction * question.step
-
-        limited =
-            if question.hasMax then
-                Basics.min question.max (Basics.max question.min moved)
-
-            else
-                Basics.max question.min moved
-
-        snapped =
+        steps =
             if question.step == 0 then
-                limited
+                0
 
             else
-                toFloat (round (limited / question.step)) * question.step
+                round ((current - question.min) / question.step) + round direction
+
+        candidate =
+            if question.step == 0 then
+                current + direction
+
+            else
+                question.min + toFloat steps * question.step
     in
-    String.fromFloat snapped
+    String.fromFloat (within question candidate)
+
+
+within : Question -> Float -> Float
+within question candidate =
+    let
+        aboveMin =
+            Basics.max question.min candidate
+    in
+    if question.hasMax && aboveMin > question.max then
+        if question.step == 0 then
+            question.max
+
+        else
+            question.min + toFloat (floor ((question.max - question.min) / question.step)) * question.step
+
+    else
+        aboveMin

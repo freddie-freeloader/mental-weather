@@ -27,8 +27,10 @@ export default function CheckInHost({ kind, title, onSaved, cardFor }: Props) {
   cardRef.current = cardFor
 
   useEffect(() => {
-    const node = nodeRef.current
-    if (!node) return
+    const host = nodeRef.current
+    if (!host) return
+    const node = document.createElement("div")
+    host.append(node)
     const flags: CheckInFlags = checkInFlags(kind, title)
     const app: CheckInApp = Elm.CheckIn.init({ node, flags })
     let alive = true
@@ -54,7 +56,7 @@ export default function CheckInHost({ kind, title, onSaved, cardFor }: Props) {
     return () => {
       alive = false
       window.removeEventListener(QUESTIONNAIRE_CHANGED_EVENT, onQuestions)
-      node.replaceChildren()
+      host.replaceChildren()
     }
   }, [kind, title])
 

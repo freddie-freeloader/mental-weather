@@ -1,6 +1,7 @@
 module CheckInTest exposing (suite)
 
 import CheckIn
+import Expect
 import Test exposing (Test, describe, test)
 import Test.Html.Query as Query
 import Test.Html.Selector as Sel
@@ -33,7 +34,46 @@ suite =
                     |> CheckIn.view
                     |> Query.fromHtml
                     |> Query.has [ Sel.text "Promethazine taken (mg, e.g., 25 or 50)" ]
+        , test "a cleared medication name falls back to the default" <|
+            \_ ->
+                let
+                    cleared =
+                        List.map
+                            (\question ->
+                                if question.id == "medicationName" then
+                                    { question | value = "" }
+
+                                else
+                                    question
+                            )
+                            sample.questions
+                in
+                { sample | questions = cleared }
+                    |> CheckIn.view
+                    |> Query.fromHtml
+                    |> Query.has [ Sel.text "Promethazine taken (mg, e.g., 25 or 50)" ]
+        , test "a step lands on the next mark inside the bounds" <|
+            \_ ->
+                Expect.equal (CheckIn.steppedValue (number "1" 1 5 2) 1) "3"
+        , test "a step does not pass the maximum" <|
+            \_ ->
+                Expect.equal (CheckIn.steppedValue (number "2" 0 3 2) 1) "2"
         ]
+
+
+number : String -> Float -> Float -> Float -> CheckIn.Question
+number value low high size =
+    { id = "n"
+    , section = "Count"
+    , label = "Count"
+    , kind = "number"
+    , min = low
+    , max = high
+    , step = size
+    , hasMax = True
+    , placeholder = ""
+    , value = value
+    }
 
 
 sample : CheckIn.Model
