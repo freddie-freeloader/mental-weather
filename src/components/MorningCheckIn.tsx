@@ -1,5 +1,5 @@
-import CheckInForm from "./CheckInForm"
+import CheckInHost from "./CheckInHost"
 
 export default function MorningCheckIn() {
-  return <CheckInForm kind="morning" title="Morning Check-In" />
+  return <CheckInHost kind="morning" title="Morning Check-In" />
 }

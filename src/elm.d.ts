@@ -9,6 +9,36 @@ declare module "*.elm" {
     lede: string
   }
 
+  export interface CheckInField {
+    id: string
+    section: string
+    label: string
+    kind: string
+    min: number
+    max: number
+    step: number
+    hasMax: boolean
+    placeholder: string
+    value: string
+  }
+
+  export interface CheckInFlags {
+    title: string
+    notice: string
+    medicationToken: string
+    medicationFallback: string
+    questions: CheckInField[]
+  }
+
+  export interface SubmittedNotice {
+    message: string
+    showCard: boolean
+    cardTitle: string
+    emoji: string
+    name: string
+    body: string
+  }
+
   export interface ElmAppInstance {
     ports: {
       themeChanged: { subscribe: (callback: (theme: string) => void) => void }
@@ -24,9 +54,20 @@ declare module "*.elm" {
     }
   }
 
+  export interface CheckInApp {
+    ports: {
+      submit: { subscribe: (callback: (answers: { id: string; value: string }[]) => void) => void }
+      replaceForm: { send: (flags: CheckInFlags) => void }
+      submitted: { send: (notice: SubmittedNotice) => void }
+    }
+  }
+
   export const Elm: {
     Main: {
       init: (options: { node: HTMLElement; flags: ShellFlags }) => ElmAppInstance
+    }
+    CheckIn: {
+      init: (options: { node: HTMLElement; flags: CheckInFlags }) => CheckInApp
     }
   }
 }
