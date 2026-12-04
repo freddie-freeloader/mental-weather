@@ -23,8 +23,11 @@ export default function CheckInHost({ kind, title, onSaved, cardFor }: Props) {
   const nodeRef = useRef<HTMLDivElement>(null)
   const savedRef = useRef(onSaved)
   const cardRef = useRef(cardFor)
-  savedRef.current = onSaved
-  cardRef.current = cardFor
+
+  useEffect(() => {
+    savedRef.current = onSaved
+    cardRef.current = cardFor
+  })
 
   useEffect(() => {
     const host = nodeRef.current
