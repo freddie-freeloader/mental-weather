@@ -8,7 +8,6 @@ import ZiggyStardustOMeter from "./components/ZiggyStardustOMeter"
 import CoffeeTab from "./components/CoffeeTab"
 import WasserTab from "./components/WasserTab"
 import AnimalDisplay from "./components/AnimalDisplay"
-import Welcome from "./components/Welcome"
 import InstallHint from "./components/InstallHint"
 import InvitationHost from "./components/InvitationHost"
 import { ArchetypeSetProvider } from "./components/ArchetypeSetProvider"
@@ -16,7 +15,8 @@ import { useArchetypeSet } from "./components/useArchetypeSet"
 import { archetypeCopy } from "./archetypes"
 import { createPansiesTheme } from "./theme"
 import { WELCOME_KEY, isInkMode, readInkMode, type InkMode } from "./branding"
-import { publishLabels, publishWelcomed, requestSection, subscribeShell } from "./bridge"
+import { markWelcomed, publishHeading, publishLabels, publishWelcomed, requestSection, subscribeShell } from "./bridge"
+import { greetingText, todayLabel } from "./shell/greeting"
 import { ANIMAL_SECTION, LETTERS_SECTION, bootSection, sectionLabels } from "./shell/sections"
 
 const History = lazy(() => import("./components/History"))
@@ -25,17 +25,6 @@ const TherapistSummary = lazy(() => import("./components/TherapistSummary"))
 const GentleInsights = lazy(() => import("./components/GentleInsights"))
 const Letters = lazy(() => import("./components/Letters"))
 const WaitingLetter = lazy(() => import("./components/WaitingLetter"))
-
-function greeting(now: Date): string {
-  const hour = now.getHours()
-  if (hour < 12) return "Good morning"
-  if (hour < 17) return "Good afternoon"
-  return "Good evening"
-}
-
-function todayLabel(now: Date): string {
-  return now.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })
-}
 
 interface TabPanelProps {
   children: ReactNode
@@ -90,11 +79,7 @@ function WeatherLog() {
   const [letterToOpen, setLetterToOpen] = useState<string | null>(null)
 
   const begin = useCallback(() => {
-    try {
-      localStorage.setItem(WELCOME_KEY, "1")
-    } catch {
-      // The check-in still opens for this visit.
-    }
+    markWelcomed()
     setWelcomed(true)
     publishWelcomed()
   }, [])
@@ -104,8 +89,13 @@ function WeatherLog() {
   }, [labels])
 
   useEffect(() => {
+    publishHeading({ greeting: greetingText(now), today: todayLabel(now), lede: copy.headerSubtitle })
+  }, [now, copy.headerSubtitle])
+
+  useEffect(() => {
     return subscribeShell({
       onSection: setCurrentTab,
+      onBegin: () => setWelcomed(true),
       onGoHome: () => {
         begin()
         setCurrentTab(0)
@@ -137,9 +127,6 @@ function WeatherLog() {
     <>
       {welcomed ? (
         <>
-          <p className="today">{todayLabel(now)}</p>
-          <h1 className="greeting">{greeting(now)}</h1>
-          <p className="lede">{copy.headerSubtitle}</p>
           {(currentTab === 0 || currentTab === 1) && (
             <Suspense fallback={null}>
               <WaitingLetter
@@ -201,9 +188,7 @@ function WeatherLog() {
             </TabPanel>
           </div>
         </>
-      ) : (
-        <Welcome onBegin={begin} />
-      )}
+      ) : null}
       <InstallHint visible={welcomed} />
     </>
   )

@@ -1,11 +1,18 @@
 import { Elm, type ElmAppInstance, type ShellFlags } from "./Main.elm"
-import { THEME_KEY, applyInkMode, isInkMode, type InkMode } from "./branding"
+import { THEME_KEY, WELCOME_KEY, applyInkMode, isInkMode, type InkMode } from "./branding"
 import { isNavKey, nextTabOffset } from "./shell/navKeys"
+
+export interface PageHeading {
+  greeting: string
+  today: string
+  lede: string
+}
 
 export interface ShellListener {
   onTheme?: (theme: InkMode) => void
   onSection?: (index: number) => void
   onGoHome?: () => void
+  onBegin?: () => void
 }
 
 const listeners = new Set<ShellListener>()
@@ -30,6 +37,10 @@ export function bootShell(node: HTMLElement, flags: ShellFlags): void {
   app.ports.goHome.subscribe(() => {
     each((listener) => listener.onGoHome?.())
   })
+  app.ports.begin.subscribe(() => {
+    markWelcomed()
+    each((listener) => listener.onBegin?.())
+  })
   document.addEventListener("keydown", onNavKey)
 }
 
@@ -50,6 +61,18 @@ export function publishLabels(labels: string[]): void {
 
 export function publishWelcomed(): void {
   elm?.ports.welcomed.send(null)
+}
+
+export function publishHeading(heading: PageHeading): void {
+  elm?.ports.heading.send(heading)
+}
+
+export function markWelcomed(): void {
+  try {
+    localStorage.setItem(WELCOME_KEY, "1")
+  } catch {
+    // The check-in still opens for this visit.
+  }
 }
 
 function each(visit: (listener: ShellListener) => void): void {
