@@ -4,6 +4,9 @@ declare module "*.elm" {
     welcomed: boolean
     section: number
     labels: string[]
+    greeting: string
+    today: string
+    lede: string
   }
 
   export interface ElmAppInstance {
@@ -11,6 +14,8 @@ declare module "*.elm" {
       themeChanged: { subscribe: (callback: (theme: string) => void) => void }
       sectionSelected: { subscribe: (callback: (index: number) => void) => void }
       goHome: { subscribe: (callback: () => void) => void }
+      begin: { subscribe: (callback: () => void) => void }
+      heading: { send: (heading: { greeting: string; today: string; lede: string }) => void }
       sectionLabels: { send: (labels: string[]) => void }
       sectionRequested: { send: (index: number) => void }
       welcomed: { send: (payload: null) => void }

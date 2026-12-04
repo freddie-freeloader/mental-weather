@@ -7,12 +7,14 @@ import Flowers.Brand as Brand
 import Flowers.Button as Button
 import Flowers.SectionNav as SectionNav
 import Flowers.TopBar as TopBar
-import Html exposing (Html, text)
-import Html.Attributes exposing (attribute)
+import Greeting
+import Html exposing (Html, div, text)
+import Html.Attributes exposing (attribute, class)
 import Html.Events exposing (onClick)
 import PansyMark
 import Shell
 import Task
+import Welcome
 
 
 port themeChanged : String -> Cmd msg
@@ -33,6 +35,12 @@ port sectionRequested : (Int -> msg) -> Sub msg
 port welcomed : (() -> msg) -> Sub msg
 
 
+port begin : () -> Cmd msg
+
+
+port heading : ({ greeting : String, today : String, lede : String } -> msg) -> Sub msg
+
+
 port closeMore : (() -> msg) -> Sub msg
 
 
@@ -44,6 +52,9 @@ type alias Flags =
     , welcomed : Bool
     , section : Int
     , labels : List String
+    , greeting : String
+    , today : String
+    , lede : String
     }
 
 
@@ -53,6 +64,9 @@ type alias Model =
     , section : Int
     , labels : List String
     , moreOpen : Bool
+    , greeting : String
+    , today : String
+    , lede : String
     }
 
 
@@ -66,6 +80,8 @@ type Msg
     | LabelsArrived (List String)
     | SectionRequested Int
     | Welcomed
+    | Begin
+    | HeadingArrived { greeting : String, today : String, lede : String }
     | Focused (Result Dom.Error ())
 
 
@@ -86,6 +102,9 @@ init flags =
       , section = flags.section
       , labels = flags.labels
       , moreOpen = False
+      , greeting = flags.greeting
+      , today = flags.today
+      , lede = flags.lede
       }
     , Cmd.none
     )
@@ -142,6 +161,12 @@ update msg model =
         Welcomed ->
             ( { model | welcomed = True }, Cmd.none )
 
+        Begin ->
+            ( { model | welcomed = True }, begin () )
+
+        HeadingArrived next ->
+            ( { model | greeting = next.greeting, today = next.today, lede = next.lede }, Cmd.none )
+
         Focused _ ->
             ( model, Cmd.none )
 
@@ -166,6 +191,7 @@ subscriptions _ =
         [ sectionLabels LabelsArrived
         , sectionRequested SectionRequested
         , welcomed (\_ -> Welcomed)
+        , heading HeadingArrived
         , closeMore (\_ -> CloseMore)
         , selectFromArrow SelectFromArrow
         ]
@@ -173,19 +199,26 @@ subscriptions _ =
 
 view : Model -> Html Msg
 view model =
-    TopBar.view [ attribute "data-flowers" Flowers.name ]
-        [ Brand.view
-            { onPress = GoHome
-            , mark = PansyMark.view
-            , kicker = "Ophelia's"
-            , title = "Pansies"
-            }
+    div [ class "shell-slot" ]
+        [ TopBar.view [ attribute "data-flowers" Flowers.name ]
+            [ Brand.view
+                { onPress = GoHome
+                , mark = PansyMark.view
+                , kicker = "Ophelia's"
+                , title = "Pansies"
+                }
+            , if model.welcomed then
+                sectionNav model
+
+              else
+                text ""
+            , Button.theme { dark = model.theme == "dark", onPress = ToggleTheme }
+            ]
         , if model.welcomed then
-            sectionNav model
+            Greeting.view { greeting = model.greeting, today = model.today, lede = model.lede }
 
           else
-            text ""
-        , Button.theme { dark = model.theme == "dark", onPress = ToggleTheme }
+            Welcome.view Begin
         ]
 
 
