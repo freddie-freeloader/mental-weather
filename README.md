@@ -16,7 +16,7 @@ Ophelia's Flowers, and Pansies with them, are an art project by Ophelia, and par
 
 A check-in stays in this browser, in its local storage. There is no account and no analytics. A backup is a file you keep yourself.
 
-A letter to future you is the one time the page reaches out. Sealing and opening ask the public drand network (https://api.drand.sh) for a time beacon. The words stay on this device, and they cannot be read before the day you chose. If drand cannot be reached, the letter waits. GitHub Pages can host the page. It serves the app, not your notes.
+A letter is the one time the page reaches out. Sealing and opening ask the public drand network (https://api.drand.sh) for a time beacon. A letter to future you stays on this device; a letter to someone you love travels only inside the link you send. Neither can be read before the day you chose. A loved one's name, and the day it opens, can be seen in the link before then. The words cannot. If drand cannot be reached, the letter waits. GitHub Pages can host the page. It serves the app, not your notes.
 
 Ophelia hopes to write and look after this project by hand, more and more, and with extra care.
 
