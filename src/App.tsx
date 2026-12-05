@@ -18,6 +18,8 @@ import { WELCOME_KEY, isInkMode, readInkMode, type InkMode } from "./branding"
 import { markWelcomed, publishHeading, publishLabels, publishWelcomed, requestSection, subscribeShell } from "./bridge"
 import { greetingText, todayLabel } from "./shell/greeting"
 import { ANIMAL_SECTION, LETTERS_SECTION, bootSection, sectionLabels } from "./shell/sections"
+import { lovedFromHash, type LovedSeal } from "./letters/share"
+import { SharedLetter } from "./components/SharedLetter"
 
 const History = lazy(() => import("./components/History"))
 const Customize = lazy(() => import("./components/Customize"))
@@ -77,6 +79,7 @@ function WeatherLog() {
   })
   const [now, setNow] = useState(() => new Date())
   const [letterToOpen, setLetterToOpen] = useState<string | null>(null)
+  const [shared, setShared] = useState<LovedSeal | null>(() => lovedFromHash(window.location.hash))
 
   const begin = useCallback(() => {
     markWelcomed()
@@ -105,6 +108,12 @@ function WeatherLog() {
   }, [begin])
 
   useEffect(() => {
+    const read = () => setShared(lovedFromHash(window.location.hash))
+    window.addEventListener("hashchange", read)
+    return () => window.removeEventListener("hashchange", read)
+  }, [])
+
+  useEffect(() => {
     const refresh = () => setNow(new Date())
     const onVisible = () => {
       if (document.visibilityState === "visible") refresh()
@@ -125,6 +134,11 @@ function WeatherLog() {
 
   return (
     <>
+      {shared ? (
+        <div className="screen">
+          <SharedLetter letter={shared} now={now} />
+        </div>
+      ) : null}
       {welcomed ? (
         <>
           {(currentTab === 0 || currentTab === 1) && (

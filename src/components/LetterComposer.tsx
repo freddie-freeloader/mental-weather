@@ -14,13 +14,18 @@ import {
 } from "../letters/schedule"
 import { captureSnapshot } from "../letters/snapshot"
 import { rememberSealed } from "../letters/store"
+import { cleanLovedName, type LovedSeal } from "../letters/share"
+import { LovedLetterOffer } from "./LovedLetterOffer"
 
 export function LetterComposer({ now }: { now: Date }) {
   const [text, setText] = useState("")
+  const [audience, setAudience] = useState<"self" | "loved">("self")
+  const [lovedName, setLovedName] = useState("")
   const [choice, setChoice] = useState<OpenChoice>("tomorrow-morning")
   const [attach, setAttach] = useState(false)
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState("")
+  const [offer, setOffer] = useState<LovedSeal | null>(null)
   const available = captureSnapshot(now)
   const summary = describeChoice(choice, now)
 
@@ -40,7 +45,8 @@ export function LetterComposer({ now }: { now: Date }) {
       return
     }
     const writtenAt = new Date().toISOString()
-    const snapshot = attach ? captureSnapshot(now) : null
+    const forLoved = audience === "loved"
+    const snapshot = forLoved ? null : attach ? captureSnapshot(now) : null
     setBusy(true)
     setStatus("Sealing…")
     try {
@@ -52,6 +58,16 @@ export function LetterComposer({ now }: { now: Date }) {
         snapshot,
         client,
       })
+      if (forLoved) {
+        setOffer({
+          to: cleanLovedName(lovedName),
+          opensAt: resolved.opensAt.toISOString(),
+          tlock: sealed.tlock,
+        })
+        setText("")
+        setStatus("")
+        return
+      }
       const saved = rememberSealed({
         id: crypto.randomUUID(),
         state: "sealed",
@@ -87,6 +103,50 @@ export function LetterComposer({ now }: { now: Date }) {
         void seal()
       }}
     >
+      <p className="lbl" id="letter-for-label">
+        Who it is for
+      </p>
+      <div className="choices" role="group" aria-labelledby="letter-for-label">
+        <button
+          type="button"
+          className="choice"
+          aria-pressed={audience === "self"}
+          onClick={() => {
+            setAudience("self")
+            setOffer(null)
+          }}
+        >
+          Future me
+        </button>
+        <button
+          type="button"
+          className="choice"
+          aria-pressed={audience === "loved"}
+          data-testid="letter-for-loved"
+          onClick={() => {
+            setAudience("loved")
+            setAttach(false)
+            setOffer(null)
+          }}
+        >
+          Someone I love
+        </button>
+      </div>
+      {audience === "loved" ? (
+        <div className="date-row">
+          <label className="lbl" htmlFor="loved-name">
+            To
+          </label>
+          <input
+            id="loved-name"
+            className="field"
+            value={lovedName}
+            maxLength={80}
+            placeholder="Their name, if you'd like. You can leave this blank."
+            onChange={(event) => setLovedName(event.target.value)}
+          />
+        </div>
+      ) : null}
       <label className="lbl" htmlFor="letter-body">
         The letter
       </label>
@@ -97,7 +157,11 @@ export function LetterComposer({ now }: { now: Date }) {
         value={text}
         readOnly={busy}
         data-testid="letter-body"
-        placeholder="Write as if you will open this on the day you chose."
+        placeholder={
+          audience === "loved"
+            ? "Write something kind, for them to read on the day you chose."
+            : "Write as if you will open this on the day you chose."
+        }
         onChange={(event) => setText(event.target.value)}
       />
       <p className="lbl" id="open-when-label">
@@ -142,25 +206,31 @@ export function LetterComposer({ now }: { now: Date }) {
       <p className="meta" data-testid="open-summary">
         {summary}
       </p>
-      <label className="attach">
-        <input
-          type="checkbox"
-          checked={attach && available !== null}
-          disabled={!available}
-          onChange={(event) => setAttach(event.target.checked)}
-        />
-        <span>Include today's check-in, if you'd like future you to see it.</span>
-      </label>
-      <p className="quiet">
-        {available
-          ? "Optional. It would show the mood from today's check-in, beside however you feel then."
-          : "No check-in is saved for today. You can still write, with or without one later."}
-      </p>
-      {attach && available ? (
-        <p className="quiet">
-          It will include this {available.kind} check-in. Mood {available.mood ?? "not noted"}, energy {available.energy ?? "not noted"}.
-        </p>
-      ) : null}
+      {audience === "self" ? (
+        <>
+          <label className="attach">
+            <input
+              type="checkbox"
+              checked={attach && available !== null}
+              disabled={!available}
+              onChange={(event) => setAttach(event.target.checked)}
+            />
+            <span>Include today's check-in, if you'd like future you to see it.</span>
+          </label>
+          <p className="quiet">
+            {available
+              ? "Optional. It would show the mood from today's check-in, beside however you feel then."
+              : "No check-in is saved for today. You can still write, with or without one later."}
+          </p>
+          {attach && available ? (
+            <p className="quiet">
+              It will include this {available.kind} check-in. Mood {available.mood ?? "not noted"}, energy {available.energy ?? "not noted"}.
+            </p>
+          ) : null}
+        </>
+      ) : (
+        <p className="quiet">You send this one yourself. It is not kept on the future-you shelf.</p>
+      )}
       <p className="quiet" id="letter-network">
         Sealing and opening ask the public drand network for a time beacon. The words stay on this device, and the seal can't be read early, even from this browser's storage. If drand can't be reached, the letter waits.
       </p>
@@ -179,6 +249,7 @@ export function LetterComposer({ now }: { now: Date }) {
       <p className="meta" role="status" aria-live="polite" data-testid="letter-status">
         {status}
       </p>
+      {offer ? <LovedLetterOffer letter={offer} /> : null}
     </form>
   )
 }

@@ -225,7 +225,7 @@ export function exportAll(): Backup {
   const entries: Record<string, unknown> = {}
   for (let i = 0; i < localStorage.length; i++) {
     const key = localStorage.key(i)
-    if (!key?.startsWith(`${PREFIX}:`) || key === SETTINGS_KEY || key === QUESTIONNAIRE_KEY || key === LETTERS_KEY || isInvitationsStorageKey(key)) continue
+    if (!key?.startsWith(`${PREFIX}:`) || key === SETTINGS_KEY || key === QUESTIONNAIRE_KEY || key === LETTERS_KEY || key.startsWith(`${PREFIX}:kept_`) || isInvitationsStorageKey(key)) continue
     try {
       const raw = localStorage.getItem(key)
       if (raw) entries[key.slice(PREFIX.length + 1)] = (JSON.parse(raw) as Versioned<unknown>).data
@@ -278,7 +278,7 @@ export function importBackup(json: string): ImportResult {
   }
   let count = 0
   for (const [key, data] of Object.entries(parsed.entries)) {
-    if (key === "letters" || !isRestorableEntrySuffix(key) || !isRecord(data)) continue
+    if (key === "letters" || key.startsWith("kept_") || !isRestorableEntrySuffix(key) || !isRecord(data)) continue
     const stored = safeSetItem(`${PREFIX}:${key}`, { version: VERSION, data })
     if (stored) count++
   }
