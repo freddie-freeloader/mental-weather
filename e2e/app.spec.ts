@@ -294,6 +294,8 @@ test('welcome greets a first visit', async ({ page }) => {
   await expect(begin).toBeVisible()
   await page.getByText("Ophelia's story").click()
   await expect(page.getByText('partly an art project and partly privacy-preserving software')).toBeVisible()
+  await expect(page.getByText('It is not sent to anyone else')).toBeVisible()
+  await expect(page.getByText('Evan Czaplicki')).toBeVisible()
   await expect(page.getByText('https://api.drand.sh')).toBeVisible()
   await begin.click()
   await expect(page.getByRole('heading', { name: 'Morning Check-In' })).toBeVisible()
