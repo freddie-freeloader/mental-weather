@@ -44,6 +44,7 @@ async function openLetters(page: Page) {
   }
   await tab.click()
   await expect(page.getByRole("heading", { name: "A letter to future you" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Future me" })).toHaveAttribute("aria-pressed", "true")
 }
 
 async function sealLetter(page: Page, text: string) {
@@ -134,6 +135,45 @@ test("shows a calm notice when drand cannot open the letter", async ({ page }) =
   await expect(page.getByTestId("open-status")).toContainText("can't open right now")
   await expect(page.getByTestId("sealed-letter")).toBeVisible()
   await expect(page.getByText(LETTER)).toHaveCount(0)
+})
+
+test("a loved letter stays in the link until its day", async ({ page }) => {
+  await mockDrand(page, true)
+  await page.goto("/")
+  await openLetters(page)
+  await page.getByTestId("letter-for-loved").click()
+  await page.locator("#loved-name").fill("Ada")
+  const words = "Ada, the thyme was kind."
+  await page.getByTestId("letter-body").fill(words)
+  await page.getByTestId("seal-letter").click()
+  await expect(page.getByTestId("loved-offer")).toBeVisible()
+  await expect(page.getByTestId("sealed-letter")).toHaveCount(0)
+  const link = await page.getByTestId("loved-link").inputValue()
+  expect(link).toContain("#loved.")
+  expect(link).not.toContain(words)
+
+  const recipient = await page.context().newPage()
+  await recipient.clock.install({ time: new Date("2026-06-01T15:00:00.000Z") })
+  await mockDrand(recipient, true)
+  const leaked: string[] = []
+  recipient.on("request", (request) => {
+    if (request.url().includes("thyme")) leaked.push(request.url())
+  })
+  await recipient.goto(link)
+  await expect(recipient.getByRole("heading", { name: "For Ada" })).toBeVisible()
+  await expect(recipient.getByTestId("shared-waiting")).toContainText("opens on")
+  await expect(recipient.getByText(words)).toHaveCount(0)
+  expect(leaked).toEqual([])
+
+  await recipient.clock.setFixedTime(new Date("2026-06-02T08:05:00.000Z"))
+  await recipient.evaluate(() => document.dispatchEvent(new Event("visibilitychange")))
+  await expect(recipient.getByText(words)).toBeVisible()
+  await recipient.getByTestId("keep-loved").click()
+  await expect(recipient.getByTestId("keep-loved")).toHaveText("Kept on this device")
+  const keys = await recipient.evaluate(() => Object.keys(localStorage))
+  expect(keys.some((key) => key.startsWith("mental-weather:kept_"))).toBe(true)
+  expect(keys.includes("mental-weather:letters")).toBe(false)
+  await recipient.close()
 })
 
 test("letters fit a phone width and can be reached from the keyboard", async ({ page }) => {

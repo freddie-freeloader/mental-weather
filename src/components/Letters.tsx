@@ -1,8 +1,12 @@
 import { useEffect, useState } from "react"
+import { KEPT_EVENT, listKept, type KeptLetter } from "../letters/kept"
 import { LETTER_OPEN_EVENT, openSealedLetter, readOpenDetail, type LetterOpenDetail } from "../letters/openFlow"
+import { lovedFromFile, type LovedSeal } from "../letters/share"
 import { loadLetterFile } from "../letters/store"
+import { formatWhen } from "../letters/schedule"
 import { LetterComposer } from "./LetterComposer"
 import { LetterShelf } from "./LetterShelf"
+import { SharedLetter } from "./SharedLetter"
 import { useLetterFile } from "./useLetterFile"
 
 const UNAVAILABLE = "This letter can't open right now. It can wait. Try again later."
@@ -17,6 +21,9 @@ export default function Letters({ now, openRequestId }: { now: Date; openRequest
   const file = useLetterFile()
   const [detail, setDetail] = useState<LetterOpenDetail | null>(null)
   const [readingId, setReadingId] = useState<string | null>(null)
+  const [fromFile, setFromFile] = useState<LovedSeal | null>(null)
+  const [kept, setKept] = useState<KeptLetter[]>(() => listKept())
+  const [keptOpen, setKeptOpen] = useState<LovedSeal | null>(null)
 
   useEffect(() => {
     const onOpen = (event: Event) => {
@@ -31,6 +38,12 @@ export default function Letters({ now, openRequestId }: { now: Date; openRequest
   }, [])
 
   useEffect(() => {
+    const refresh = () => setKept(listKept())
+    window.addEventListener(KEPT_EVENT, refresh)
+    return () => window.removeEventListener(KEPT_EVENT, refresh)
+  }, [])
+
+  useEffect(() => {
     if (!openRequestId) return
     const match = loadLetterFile().letters.find((letter) => letter.id === openRequestId)
     if (!match || match.state !== "sealed") return
@@ -41,9 +54,43 @@ export default function Letters({ now, openRequestId }: { now: Date; openRequest
     <section className="letters-page" aria-labelledby="letters-heading">
       <h2 id="letters-heading">A letter to future you</h2>
       <p className="lede">
-        Write something for later. It stays sealed until the day you pick, and you can leave it unread.
+        Write something for later. It can be for a future you, or for someone you love. It stays sealed until the day you pick.
       </p>
       <LetterComposer now={now} />
+      <label className="btn" data-testid="open-loved-file">
+        Bring a letter file
+        <input
+          className="visually-hidden"
+          type="file"
+          accept="application/json,.json"
+          onChange={(event) => {
+            const input = event.currentTarget
+            const chosen = input.files?.[0]
+            input.value = ""
+            if (!chosen) return
+            void chosen.text().then((text) => {
+              setFromFile(lovedFromFile(text))
+            })
+          }}
+        />
+      </label>
+      {fromFile ? <SharedLetter letter={fromFile} now={now} /> : null}
+      {kept.length > 0 ? (
+        <div className="stack">
+          <h3>Letters you are keeping</h3>
+          {kept.map((letter) => (
+            <button
+              key={letter.key}
+              type="button"
+              className="btn"
+              onClick={() => setKeptOpen({ to: letter.to, opensAt: letter.opensAt, tlock: letter.tlock })}
+            >
+              {letter.to ? `For ${letter.to}` : "A letter"} · {formatWhen(new Date(letter.opensAt))}
+            </button>
+          ))}
+          {keptOpen ? <SharedLetter letter={keptOpen} now={now} /> : null}
+        </div>
+      ) : null}
       <LetterShelf
         now={now}
         letters={file.letters}
