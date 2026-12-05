@@ -20,7 +20,24 @@ suite =
                         , Sel.text "Pansies, that's for thoughts. Note the morning, note the evening, and see what today resembles."
                         , Sel.text "Your notes stay in this browser. Nothing is sent away."
                         , Sel.text "Begin today's check-in"
+                        , Sel.text "Ophelia's story"
+                        , Sel.text "Ophelia is a trans femme. She checks in with her mental weather each day, a morning note and an evening note, and she wanted that place to stay gentle."
+                        , Sel.text "A letter to future you is the one time the page reaches out. Sealing and opening ask the public drand network (https://api.drand.sh) for a time beacon. The words stay on this device, and they cannot be read before the day you chose. If drand cannot be reached, the letter waits. GitHub Pages can host the page. It serves the app, not your notes."
                         ]
+        , test "the story sits under the begin button" <|
+            \_ ->
+                Welcome.view ()
+                    |> Query.fromHtml
+                    |> Query.children []
+                    |> Query.index 5
+                    |> Query.has [ Sel.class "actions" ]
+        , test "the story is a quiet disclosure" <|
+            \_ ->
+                Welcome.view ()
+                    |> Query.fromHtml
+                    |> Query.children []
+                    |> Query.index 6
+                    |> Query.has [ Sel.class "welcome-story", Sel.tag "details" ]
         , test "the begin button uses the shared primary button" <|
             \_ ->
                 Welcome.view ()

@@ -4,6 +4,16 @@ Ophelia's Pansies is a quiet check-in for thoughts and feelings. Pansies, that's
 
 It is a sister to [Ophelia's Rosemaries](https://github.com/freddie-freeloader/hedwig), the letter desk. This repository stays named `mental-weather`. Check-ins still live in the browser under `mental-weather:` keys, and backups still use `"app": "mental-weather"`.
 
+## Ophelia's story
+
+Ophelia is a trans femme. She checks in with her mental weather each day, a morning note and an evening note, and she wanted that place to stay gentle.
+
+Ophelia's Flowers, and Pansies with them, are partly an art project and partly privacy-preserving software. She shares them because she cares. She does not want to know your data.
+
+A check-in stays in this browser, in its local storage. There is no account and no analytics. A backup is a file you keep yourself.
+
+A letter to future you is the one time the page reaches out. Sealing and opening ask the public drand network (https://api.drand.sh) for a time beacon. The words stay on this device, and they cannot be read before the day you chose. If drand cannot be reached, the letter waits. GitHub Pages can host the page. It serves the app, not your notes.
+
 - No backend. Check-ins need no network
 - Data stays in the browser (`localStorage`), one entry per check-in per day
 - Letters to future you are the exception: sealing and opening ask the public [drand quicknet](https://drand.love) network (`https://api.drand.sh`) for a time beacon. The words are not sent. They stay in this browser, timelocked, so they cannot be read before the chosen day, including by looking in storage. If drand cannot be reached, the letter waits. The page's content security policy allows that one connection and nothing else.
