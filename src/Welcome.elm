@@ -33,7 +33,11 @@ view onBegin =
 story : List String
 story =
     [ "Ophelia is a trans femme. She checks in with her mental weather each day, a morning note and an evening note, and she wanted that place to stay gentle."
-    , "Ophelia's Flowers, and Pansies with them, are partly an art project and partly privacy-preserving software. She shares them because she cares. She does not want to know your data."
+    , "She says: I want you to relive those days, when a letter arrived only once a day, and to write thoughtful and kind words, as you might to someone you love."
+    , "In Pansies, a letter is for a future you. It is not sent to anyone else, and it does not go out once a day. It stays on this device until the day you choose. That older pace is the feeling."
+    , "Ophelia's Flowers, and Pansies with them, are partly an art project and partly privacy-preserving software. It tries to protect your privacy as well as it can. She shares it because she cares. She does not want to know your data."
     , "A check-in stays in this browser, in its local storage. There is no account and no analytics. A backup is a file you keep yourself."
     , "A letter to future you is the one time the page reaches out. Sealing and opening ask the public drand network (https://api.drand.sh) for a time beacon. The words stay on this device, and they cannot be read before the day you chose. If drand cannot be reached, the letter waits. GitHub Pages can host the page. It serves the app, not your notes."
+    , "Ophelia hopes to write and look after this project by hand, more and more, and with extra care."
+    , "Elm is beautiful, and it cares about beauty and kindness. Thank you, Evan Czaplicki (https://elm-lang.org)."
     ]

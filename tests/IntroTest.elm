@@ -22,7 +22,9 @@ suite =
                         , Sel.text "Begin today's check-in"
                         , Sel.text "Ophelia's story"
                         , Sel.text "Ophelia is a trans femme. She checks in with her mental weather each day, a morning note and an evening note, and she wanted that place to stay gentle."
+                        , Sel.text "In Pansies, a letter is for a future you. It is not sent to anyone else, and it does not go out once a day. It stays on this device until the day you choose. That older pace is the feeling."
                         , Sel.text "A letter to future you is the one time the page reaches out. Sealing and opening ask the public drand network (https://api.drand.sh) for a time beacon. The words stay on this device, and they cannot be read before the day you chose. If drand cannot be reached, the letter waits. GitHub Pages can host the page. It serves the app, not your notes."
+                        , Sel.text "Elm is beautiful, and it cares about beauty and kindness. Thank you, Evan Czaplicki (https://elm-lang.org)."
                         ]
         , test "the story sits under the begin button" <|
             \_ ->
