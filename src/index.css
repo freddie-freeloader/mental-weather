@@ -120,24 +120,6 @@ input {
   margin: 1.25rem auto 0;
 }
 
-.welcome {
-  width: min(36rem, 100%);
-  margin: 8vh auto 0;
-}
-
-.welcome h1 {
-  margin: 0.8rem 0 0;
-  font-family: var(--font-serif);
-  font-weight: 500;
-  letter-spacing: -0.03em;
-  line-height: 1.08;
-  font-size: clamp(2.15rem, 4.6vw, 3.5rem);
-}
-
-.welcome .lede + .lede {
-  margin-top: 0.55rem;
-}
-
 .actions {
   margin-top: 1.5rem;
 }
