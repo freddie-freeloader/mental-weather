@@ -1,12 +1,11 @@
-port module CheckIn exposing (Model, Question, steppedValue, view)
+module CheckIn exposing (Effect(..), Flags, Model, Msg(..), Question, boot, steppedValue, update, view)
 
 {-| The morning and evening check-in.
 
-The bridge sends the questions and stores the answers.
+The shell sends the questions and stores the answers.
 
 -}
 
-import Browser
 import Flowers.Field as Field
 import Flowers.WaxSeal as WaxSeal
 import Html exposing (Html, button, div, form, h2, h3, input, label, p, text)
@@ -15,25 +14,6 @@ import Html.Events exposing (onClick, onInput, onSubmit)
 import PansyMark
 import Process
 import Task
-
-
-port submit : List { id : String, value : String } -> Cmd msg
-
-
-port replaceForm : (Flags -> msg) -> Sub msg
-
-
-port submitted :
-    ({ message : String
-     , showCard : Bool
-     , cardTitle : String
-     , emoji : String
-     , name : String
-     , body : String
-     }
-     -> msg
-    )
-    -> Sub msg
 
 
 type alias Question =
@@ -88,18 +68,13 @@ type Msg
     | Dismiss Int
 
 
-main : Program Flags Model Msg
-main =
-    Browser.element
-        { init = init
-        , view = view
-        , update = update
-        , subscriptions = subscriptions
-        }
+type Effect
+    = NoEffect
+    | SubmitAnswers (List { id : String, value : String })
 
 
-init : Flags -> ( Model, Cmd Msg )
-init flags =
+boot : Flags -> ( Model, Cmd Msg )
+boot flags =
     let
         model =
             fromFlags flags 0
@@ -120,22 +95,23 @@ fromFlags flags tick =
     }
 
 
-update : Msg -> Model -> ( Model, Cmd Msg )
+update : Msg -> Model -> ( Model, Cmd Msg, Effect )
 update msg model =
     case msg of
         Edit questionId next ->
-            ( { model | questions = setValue questionId next model.questions }, Cmd.none )
+            ( { model | questions = setValue questionId next model.questions }, Cmd.none, NoEffect )
 
         Nudge questionId direction ->
-            ( { model | questions = nudge questionId direction model.questions }, Cmd.none )
+            ( { model | questions = nudge questionId direction model.questions }, Cmd.none, NoEffect )
 
         Submit ->
             if model.busy then
-                ( model, Cmd.none )
+                ( model, Cmd.none, NoEffect )
 
             else
                 ( { model | busy = True }
-                , submit (List.map (\q -> { id = q.id, value = q.value }) model.questions)
+                , Cmd.none
+                , SubmitAnswers (List.map (\q -> { id = q.id, value = q.value }) model.questions)
                 )
 
         Replace flags ->
@@ -143,7 +119,7 @@ update msg model =
                 next =
                     fromFlags flags (model.noticeTick + 1)
             in
-            ( next, hideLater next )
+            ( next, hideLater next, NoEffect )
 
         Answered result ->
             let
@@ -165,14 +141,14 @@ update msg model =
                                 Nothing
                     }
             in
-            ( next, hideLater next )
+            ( next, hideLater next, NoEffect )
 
         Dismiss tick ->
             if tick == model.noticeTick then
-                ( { model | notice = "" }, Cmd.none )
+                ( { model | notice = "" }, Cmd.none, NoEffect )
 
             else
-                ( model, Cmd.none )
+                ( model, Cmd.none, NoEffect )
 
 
 hideLater : Model -> Cmd Msg
@@ -182,14 +158,6 @@ hideLater model =
 
     else
         Process.sleep 6000 |> Task.perform (\_ -> Dismiss model.noticeTick)
-
-
-subscriptions : Model -> Sub Msg
-subscriptions _ =
-    Sub.batch
-        [ replaceForm Replace
-        , submitted Answered
-        ]
 
 
 view : Model -> Html Msg

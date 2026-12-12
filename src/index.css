@@ -1,5 +1,11 @@
 @import "../vendor/ophelias-flowers/flowers.css";
 
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 html {
   background: var(--color-paper);
 }
@@ -811,4 +817,256 @@ input {
   @page {
     margin: 14mm;
   }
+}
+
+.page,
+.med-page {
+  display: grid;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.page h2,
+.page h3,
+.med-page h2,
+.med-page h3 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+
+.page h2,
+.med-page h2 {
+  font-size: 1.85rem;
+}
+
+.sheet {
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--color-line);
+  border-radius: 1.15rem;
+  background: var(--color-sheet);
+  min-width: 0;
+}
+
+.center {
+  text-align: center;
+}
+
+.grow {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+
+.narrow {
+  max-width: 36rem;
+}
+
+.lbl {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.field,
+textarea,
+select,
+.lbl input,
+.lbl select,
+.lbl textarea {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+select,
+.lbl input,
+.lbl textarea {
+  min-height: 44px;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.8rem;
+  background: var(--color-paper);
+}
+
+.plain-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.chip {
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: var(--color-nav);
+  color: var(--color-ink-soft);
+  font-size: 0.85rem;
+}
+
+.placeholder,
+.likeness,
+.history-item,
+.med-entry {
+  padding: 1rem;
+  border: 1px solid var(--color-line);
+  border-radius: 1.1rem;
+  background: var(--color-sheet);
+  min-width: 0;
+}
+
+.likeness-emoji {
+  margin: 0.2rem 0;
+  font-size: 2rem;
+}
+
+.italic {
+  font-style: italic;
+}
+
+.strong {
+  font-weight: 600;
+}
+
+.warn {
+  color: var(--color-wax, #8a4b3c);
+}
+
+.big-count {
+  margin: 0.2rem 0;
+  font-family: var(--font-serif);
+  font-size: 2.4rem;
+}
+
+.cups {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem;
+  font-size: 1.35rem;
+}
+
+.cup.dim {
+  opacity: 0.28;
+}
+
+.meter {
+  height: 0.7rem;
+  margin: 0.7rem auto;
+  max-width: 18rem;
+  border-radius: 999px;
+  background: var(--color-line);
+  overflow: hidden;
+}
+
+.meter > span {
+  display: block;
+  height: 100%;
+  background: var(--color-moss);
+}
+
+.med-log {
+  align-items: flex-start;
+  flex-direction: column;
+  text-align: left;
+}
+
+.med-entry p {
+  margin: 0.15rem 0;
+  overflow-wrap: anywhere;
+}
+
+.question-row,
+.invite-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+}
+
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(20, 28, 24, 0.45);
+  pointer-events: none;
+}
+
+.dialog {
+  width: min(24rem, 100%);
+  padding: 1.1rem 1.2rem 1.2rem;
+  border-radius: 1.2rem;
+  background: var(--color-sheet);
+  color: var(--color-ink);
+  box-shadow: 0 16px 40px var(--shadow);
+  pointer-events: auto;
+}
+
+.dialog h2 {
+  margin: 0 0 0.4rem;
+  font-family: var(--font-serif);
+  font-weight: 500;
+}
+
+.set-picker {
+  margin-bottom: 0.8rem;
+}
+
+label.btn {
+  cursor: pointer;
+}
+
+.letter-compose .seal-button {
+  display: grid;
+  justify-items: center;
+  gap: 0.55rem;
+  width: auto;
+  margin: 0.4rem auto 0;
+  padding: 0.2rem;
+  border: 0;
+  border-radius: 1.4rem;
+  background: transparent;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+.letter-compose .seal-wax .pansy {
+  width: 2.7rem;
+  height: 2.7rem;
+  color: var(--color-on-wax);
+}
+
+.icon-btn {
+  min-width: 44px;
+  font-size: 1.25rem;
+}
+
+.menu {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.35rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.9rem;
+  background: var(--color-sheet);
+}
+
+.menu [role="option"] {
+  justify-content: flex-start;
+  text-align: left;
 }

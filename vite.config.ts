@@ -1,5 +1,4 @@
 import { defineConfig } from 'vitest/config'
-import react from '@vitejs/plugin-react'
 import elmPlugin from 'vite-plugin-elm'
 import { VitePWA } from 'vite-plugin-pwa'
 
@@ -10,7 +9,6 @@ export default defineConfig({
   base: './',
   plugins: [
     elmPlugin({ debug: false }),
-    react(),
     VitePWA({
       disable: Boolean(process.env.VITEST),
       registerType: 'prompt',
