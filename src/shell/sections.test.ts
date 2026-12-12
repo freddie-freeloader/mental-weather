@@ -5,8 +5,9 @@ test("section order keeps letters last", () => {
   const labels = sectionLabels("My Animal")
   expect(labels[0]).toBe("Morning Check-In")
   expect(labels[2]).toBe("My Animal")
+  expect(labels[7]).toBe("Medication")
   expect(labels[LETTERS_SECTION]).toBe("Letters")
-  expect(labels).toHaveLength(11)
+  expect(labels).toHaveLength(12)
 })
 
 test("the evening section starts at 16:00", () => {

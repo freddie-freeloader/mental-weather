@@ -3,7 +3,7 @@ import { loadSettings } from "../storage"
 
 export const PRIMARY_COUNT = 4
 export const ANIMAL_SECTION = 2
-export const LETTERS_SECTION = 10
+export const LETTERS_SECTION = 11
 
 export function sectionLabels(archetypeTab: string): string[] {
   return [
@@ -14,6 +14,7 @@ export function sectionLabels(archetypeTab: string): string[] {
     "Coffee",
     "Wasser",
     "Ziggy",
+    "Medication",
     "Customize",
     "For a visit",
     "Noticing",
