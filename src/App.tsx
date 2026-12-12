@@ -6,6 +6,7 @@ import MorningCheckIn from "./components/MorningCheckIn"
 import EveningCheckIn from "./components/EveningCheckIn"
 import ZiggyStardustOMeter from "./components/ZiggyStardustOMeter"
 import CoffeeTab from "./components/CoffeeTab"
+import MedicationTab from "./components/MedicationTab"
 import WasserTab from "./components/WasserTab"
 import AnimalDisplay from "./components/AnimalDisplay"
 import InstallHint from "./components/InstallHint"
@@ -181,16 +182,19 @@ function WeatherLog() {
               <ZiggyStardustOMeter />
             </TabPanel>
             <TabPanel value={currentTab} index={7}>
+              <MedicationTab />
+            </TabPanel>
+            <TabPanel value={currentTab} index={8}>
               <Suspense fallback={null}>
                 <Customize />
               </Suspense>
             </TabPanel>
-            <TabPanel value={currentTab} index={8}>
+            <TabPanel value={currentTab} index={9}>
               <Suspense fallback={null}>
                 <TherapistSummary />
               </Suspense>
             </TabPanel>
-            <TabPanel value={currentTab} index={9}>
+            <TabPanel value={currentTab} index={10}>
               <Suspense fallback={null}>
                 <GentleInsights />
               </Suspense>
