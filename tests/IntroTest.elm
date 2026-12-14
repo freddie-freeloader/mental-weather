@@ -1,6 +1,7 @@
 module IntroTest exposing (suite)
 
 import Greeting
+import Html.Attributes as Attr
 import Test exposing (Test, describe, test)
 import Test.Html.Query as Query
 import Test.Html.Selector as Sel
@@ -41,6 +42,12 @@ suite =
                     |> Query.children []
                     |> Query.index 6
                     |> Query.has [ Sel.class "welcome-story", Sel.tag "details" ]
+        , test "the welcome mark is the painted pansy" <|
+            \_ ->
+                Welcome.view ()
+                    |> Query.fromHtml
+                    |> Query.find [ Sel.tag "img", Sel.class "pansy-logo" ]
+                    |> Query.has [ Sel.attribute (Attr.src "./pansy-logo.png") ]
         , test "the begin button uses the shared primary button" <|
             \_ ->
                 Welcome.view ()

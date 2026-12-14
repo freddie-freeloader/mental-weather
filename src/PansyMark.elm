@@ -1,4 +1,4 @@
-module PansyMark exposing (view)
+module PansyMark exposing (logo, view)
 
 import Html exposing (Html)
 import Html.Attributes
@@ -33,3 +33,18 @@ view =
             ]
             []
         ]
+
+
+{-| The painted pansy, for the header and the welcome.
+-}
+logo : Html msg
+logo =
+    Html.img
+        [ Html.Attributes.class "pansy-logo"
+        , Html.Attributes.src "./pansy-logo.png"
+        , Html.Attributes.alt ""
+        , Html.Attributes.width 384
+        , Html.Attributes.height 384
+        , Html.Attributes.attribute "aria-hidden" "true"
+        ]
+        []

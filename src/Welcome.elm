@@ -17,7 +17,7 @@ view : msg -> Html msg
 view onBegin =
     FlowersWelcome.view
         { title = "Welcome"
-        , mark = PansyMark.view
+        , mark = PansyMark.logo
         , ledes =
             [ "Ophelia's Pansies is a quiet place to check in with your thoughts and feelings."
             , "Pansies, that's for thoughts. Note the morning, note the evening, and see what today resembles."

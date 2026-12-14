@@ -97,6 +97,26 @@ input {
   color: var(--color-on-wax);
 }
 
+.pansy-logo {
+  display: block;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  aspect-ratio: 1;
+  object-fit: contain;
+  border: 0;
+}
+
+.welcome .pansy-logo {
+  width: clamp(5.5rem, 30vw, 8.5rem);
+  height: auto;
+  margin: 0 0 0.2rem;
+}
+
+:root[data-theme="light"] .pansy-logo {
+  filter: drop-shadow(0 0 0.5px rgba(70, 50, 90, 0.4));
+}
+
 .greeting {
   margin-top: 0.35rem;
   font-family: var(--font-serif);
@@ -136,12 +156,21 @@ input {
   }
 }
 
+@media (min-width: 721px) {
+  .brand .pansy-logo {
+    width: 2.85rem;
+    height: 2.85rem;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .pansy {
+  .pansy,
+  .pansy-logo {
     transition: transform 200ms ease;
   }
 
-  .brand:hover .pansy {
+  .brand:hover .pansy,
+  .brand:hover .pansy-logo {
     transform: rotate(-6deg);
   }
 }
