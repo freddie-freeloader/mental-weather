@@ -887,7 +887,7 @@ view model =
         , TopBar.view [ attribute "data-flowers" Flowers.name ]
             [ Brand.view
                 { onPress = GoHome
-                , mark = PansyMark.view
+                , mark = PansyMark.logo
                 , kicker = "Ophelia's"
                 , title = "Pansies"
                 }
