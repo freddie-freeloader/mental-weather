@@ -1,7 +1,8 @@
 module Meters exposing (Msg(..), effect, viewCoffee, viewWasser, viewZiggy)
 
-import Html exposing (Html, button, div, h2, h3, li, p, span, text, ul)
-import Html.Attributes exposing (attribute, class, disabled, style, type_)
+import Flowers.Button as Button
+import Html exposing (Html, div, h2, h3, li, p, span, text, ul)
+import Html.Attributes exposing (attribute, class, disabled, style)
 import Html.Events exposing (onClick)
 import Intent
 import Json.Encode as Encode
@@ -49,8 +50,8 @@ viewCoffee coffee =
                 p [ class "warn" ] [ text coffee.warning ]
             ]
         , div [ class "row center" ]
-            [ button [ type_ "button", class "btn", disabled (coffee.cups <= 0), onClick CoffeeUndo ] [ text "Undo last" ]
-            , button [ type_ "button", class "btn btn-primary", disabled (coffee.cups >= 10), onClick CoffeeAdd ] [ text "+ Cup" ]
+            [ Button.view Button.Plain [ disabled (coffee.cups <= 0), onClick CoffeeUndo ] [ text "Undo last" ]
+            , Button.view Button.Primary [ disabled (coffee.cups >= 10), onClick CoffeeAdd ] [ text "+ Cup" ]
             ]
         , h3 [] [ text "Today's events" ]
         , if coffee.cups == 0 then
@@ -71,8 +72,8 @@ viewWasser wasser =
             , meter "Glasses of water today" wasser.glasses 20
             , p [ class "quiet" ] [ text wasser.note ]
             , div [ class "row center" ]
-                [ button [ type_ "button", class "btn icon-btn", attribute "aria-label" "Remove water glass", disabled (wasser.glasses <= 0), onClick WasserUndo ] [ text "–" ]
-                , button [ type_ "button", class "btn icon-btn", attribute "aria-label" "Add water glass", onClick WasserAdd ] [ text "+" ]
+                [ Button.view Button.Plain [ class "icon-btn", attribute "aria-label" "Remove water glass", disabled (wasser.glasses <= 0), onClick WasserUndo ] [ text "–" ]
+                , Button.view Button.Plain [ class "icon-btn", attribute "aria-label" "Add water glass", onClick WasserAdd ] [ text "+" ]
                 ]
             ]
         ]

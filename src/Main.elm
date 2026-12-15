@@ -14,7 +14,7 @@ import Flowers.SectionNav as SectionNav
 import Flowers.TopBar as TopBar
 import Greeting
 import HistoryView
-import Html exposing (Html, button, div, p, text)
+import Html exposing (Html, div, p, text)
 import Html.Attributes exposing (attribute, class)
 import Html.Events exposing (onClick)
 import Intent
@@ -966,8 +966,8 @@ dueCard item =
         [ p [ class "invite-kicker" ] [ text "If you'd like" ]
         , p [ class "invite-message" ] [ text item.message ]
         , div [ class "invite-actions" ]
-            [ button [ Html.Attributes.type_ "button", class "btn", attribute "data-testid" "invitation-snooze", onClick (Snooze item.id) ] [ text "Snooze an hour" ]
-            , button [ Html.Attributes.type_ "button", class "btn", attribute "data-testid" "invitation-let-go", onClick (LetGo item.id) ] [ text "Let go for today" ]
+            [ Button.view Button.Plain [ attribute "data-testid" "invitation-snooze", onClick (Snooze item.id) ] [ text "Snooze an hour" ]
+            , Button.view Button.Plain [ attribute "data-testid" "invitation-let-go", onClick (LetGo item.id) ] [ text "Let go for today" ]
             ]
         ]
 

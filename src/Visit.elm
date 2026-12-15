@@ -1,6 +1,8 @@
 module Visit exposing (Msg(..), effect, view)
 
-import Html exposing (Html, article, button, div, figcaption, figure, h2, h3, h4, input, label, li, p, section, span, text, textarea, ul)
+import Flowers.Button as Button
+import Flowers.Choice as Choice
+import Html exposing (Html, article, div, figcaption, figure, h2, h3, h4, input, label, li, p, section, span, text, textarea, ul)
 import Html.Attributes as Attr
 import Html.Attributes exposing (attribute, class, for, id, placeholder, type_, value)
 import Html.Events exposing (onClick, onInput)
@@ -43,13 +45,15 @@ view : String -> String -> String -> World.Visit -> String -> Html Msg
 view mode since today visit note =
     section [ class "visit-page", attribute "data-testid" "visit-page" ]
         [ div [ class "visit-controls no-print" ]
-            [ button [ type_ "button", class "btn", pressed (mode == "four-weeks"), onClick FourWeeks ] [ text "Last 4 weeks" ]
-            , button [ type_ "button", class "btn", pressed (mode == "since"), onClick Since ] [ text "Since a date" ]
+            [ div [ class "choices" ]
+                [ Choice.view { label = "Last 4 weeks", pressed = mode == "four-weeks", onPress = FourWeeks }
+                , Choice.view { label = "Since a date", pressed = mode == "since", onPress = Since }
+                ]
             , label [ class "visit-since", for "visit-since" ]
                 [ text "Since"
                 , input [ id "visit-since", type_ "date", value since, Attr.max today, onInput SetSince ] []
                 ]
-            , button [ type_ "button", class "btn btn-primary", onClick Print ] [ text "Print or save as PDF" ]
+            , Button.view Button.Primary [ onClick Print ] [ text "Print or save as PDF" ]
             ]
         , article [ class "visit-sheet" ]
             [ div [ class "visit-head" ]
@@ -93,17 +97,6 @@ view mode since today visit note =
                 ]
             ]
         ]
-
-
-pressed : Bool -> Html.Attribute msg
-pressed on =
-    attribute "aria-pressed"
-        (if on then
-            "true"
-
-         else
-            "false"
-        )
 
 
 mood : World.Visit -> Html msg

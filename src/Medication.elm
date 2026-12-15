@@ -2,7 +2,8 @@ module Medication exposing (Model, Msg, boot, note, sync, update, view)
 
 import Browser.Dom as Dom
 import Dict exposing (Dict)
-import Html exposing (Html, button, div, form, h2, h3, input, label, li, p, section, span, text, ul)
+import Flowers.Button as Button
+import Html exposing (Html, div, form, h2, h3, input, label, li, p, section, span, text, ul)
 import Task
 import Html.Attributes exposing (attribute, class, disabled, for, id, maxlength, type_, value)
 import Html.Events exposing (onClick, onInput, onSubmit, preventDefaultOn)
@@ -202,10 +203,8 @@ view meds model =
             text ""
 
           else
-            button
-                [ type_ "button"
-                , class "btn btn-ghost"
-                , attribute "aria-expanded"
+            Button.view Button.Ghost
+                [ attribute "aria-expanded"
                     (if model.editing then
                         "true"
 
@@ -241,7 +240,7 @@ view meds model =
             text ""
         , div [ class "stack" ] (List.map (\day -> dayGroup ("medication-day-" ++ day.date) day.heading day.date day.entries Nothing Nothing model) visibleEarlier)
         , if List.length earlier > 7 && not model.showAll then
-            button [ type_ "button", class "btn btn-ghost", onClick ShowEarlier ] [ text "Show earlier days" ]
+            Button.view Button.Ghost [ onClick ShowEarlier ] [ text "Show earlier days" ]
 
           else
             text ""
@@ -259,7 +258,7 @@ savedEditor model items =
         , form [ class "stack", onSubmit Add, attribute "autocomplete" "off" ]
             [ label [ class "lbl" ] [ text "Name", input [ value model.name, attribute "data-testid" "medication-name", maxlength 60, onInput SetName ] [] ]
             , label [ class "lbl" ] [ text "Usual dose", input [ value model.dose, attribute "data-testid" "medication-dose", maxlength 40, onInput SetDose ] [] ]
-            , button [ type_ "submit", class "btn", disabled (String.trim model.name == "") ] [ text "Save medication" ]
+            , Button.view Button.Plain [ type_ "submit", disabled (String.trim model.name == "") ] [ text "Save medication" ]
             ]
         ]
 
@@ -289,15 +288,14 @@ savedRow model item =
                 ]
                 []
             ]
-        , button [ type_ "button", class "btn btn-ghost", attribute "aria-label" ("Remove " ++ item.name), onClick (RemoveSaved item.id) ] [ text "Remove" ]
+        , Button.view Button.Ghost [ attribute "aria-label" ("Remove " ++ item.name), onClick (RemoveSaved item.id) ] [ text "Remove" ]
         ]
 
 
 logButton : SavedMed -> Html Msg
 logButton item =
-    button
-        [ type_ "button"
-        , class "btn med-log"
+    Button.view Button.Plain
+        [ class "med-log"
         , attribute "aria-label"
             (if item.dose == "" then
                 "Log " ++ item.name
@@ -372,10 +370,8 @@ entryRow date model entry =
           else
             p [] [ text entry.note ]
         , div [ class "row" ]
-            [ button
-                [ type_ "button"
-                , class "btn btn-ghost"
-                , attribute "aria-expanded"
+            [ Button.view Button.Ghost
+                [ attribute "aria-expanded"
                     (if open then
                         "true"
 
@@ -392,7 +388,7 @@ entryRow date model entry =
                     )
                 ]
                 [ text "Note" ]
-            , button [ type_ "button", class "btn btn-ghost", attribute "aria-label" ("Remove " ++ entry.name ++ " at " ++ entry.time), onClick (RemoveEntry date entry.id entry.name) ]
+            , Button.view Button.Ghost [ attribute "aria-label" ("Remove " ++ entry.name ++ " at " ++ entry.time), onClick (RemoveEntry date entry.id entry.name) ]
                 [ text "Remove" ]
             ]
         , if open then

@@ -1,8 +1,10 @@
 module Customize exposing (Model, Msg, boot, replaceInvites, replaceQuestions, update, view)
 
 import Dict exposing (Dict)
-import Html exposing (Html, button, div, h2, h3, input, label, li, option, p, section, select, text, textarea, ul)
-import Html.Attributes exposing (attribute, checked, class, disabled, for, id, maxlength, placeholder, selected, type_, value)
+import Flowers.Button as Button
+import Flowers.Choice as Choice
+import Html exposing (Html, button, div, h2, h3, input, label, li, p, section, text, textarea, ul)
+import Html.Attributes exposing (attribute, checked, class, disabled, for, id, maxlength, placeholder, type_, value)
 import Html.Events exposing (on, onCheck, onClick, onInput)
 import Intent
 import Json.Decode as Decode
@@ -270,7 +272,7 @@ invitations model =
 
           else
             div [ class "stack" ] (List.map (inviteRow model) model.items)
-        , button [ type_ "button", class "btn", onClick AddInvite ] [ text "Add an invitation" ]
+        , Button.view Button.Plain [ onClick AddInvite ] [ text "Add an invitation" ]
         ]
 
 
@@ -301,10 +303,9 @@ inviteRow model item =
         , p [ class "lbl" ] [ text "Days" ]
         , div [ class "choices", attribute "role" "group", attribute "aria-label" "Days" ] (List.map (dayButton item) days)
         , label [ class "lbl", for ("words-" ++ item.id) ] [ text "Words" ]
-        , button
-            [ type_ "button"
-            , id ("words-" ++ item.id)
-            , class "field menu-button"
+        , Button.view Button.Plain
+            [ id ("words-" ++ item.id)
+            , class "menu-button"
             , attribute "role" "combobox"
             , attribute "aria-label" "Words"
             , attribute "aria-expanded"
@@ -343,10 +344,8 @@ inviteRow model item =
         , div [ class "row" ]
             [ switch_ "Active" item.enabled (SetActive item.id)
             , switch_ "Quiet phone notification" item.notify (SetNotify item.id)
-            , button
-                [ type_ "button"
-                , class "btn btn-ghost"
-                , attribute "aria-label" ("Remove invitation: " ++ inviteWords item.message)
+            , Button.view Button.Ghost
+                [ attribute "aria-label" ("Remove invitation: " ++ inviteWords item.message)
                 , attribute "data-testid" "invitation-remove"
                 , onClick (RemoveInvite item.id)
                 ]
@@ -427,9 +426,14 @@ wordOption inviteId choice preset =
 
 wordButton : String -> String -> String -> Bool -> Html Msg
 wordButton inviteId value label picked =
-    button
-        [ type_ "button"
-        , attribute "role" "option"
+    Button.view
+        (if picked then
+            Button.Primary
+
+         else
+            Button.Plain
+        )
+        [ attribute "role" "option"
         , attribute "aria-selected"
             (if picked then
                 "true"
@@ -501,8 +505,8 @@ editor editorNote model =
         [ h2 [] [ text "Customize questions" ]
         , p [ class "notice-inline" ] [ text ("Hidden questions keep their saved answers. " ++ editorNote) ]
         , div [ class "choices" ]
-            [ button [ type_ "button", class "choice", pressed (model.kind == "morning"), onClick (SetKind "morning") ] [ text "Morning" ]
-            , button [ type_ "button", class "choice", pressed (model.kind == "evening"), onClick (SetKind "evening") ] [ text "Evening" ]
+            [ Choice.view { label = "Morning", pressed = model.kind == "morning", onPress = SetKind "morning" }
+            , Choice.view { label = "Evening", pressed = model.kind == "evening", onPress = SetKind "evening" }
             ]
         , div [ class "stack" ] (List.map (sectionBlock model) (sections list))
         , div [ class "sheet stack" ]
@@ -510,10 +514,9 @@ editor editorNote model =
             , label [ class "lbl" ] [ text "Question", input [ value model.draftLabel, onInput DraftLabel ] [] ]
             , label [ class "lbl" ] [ text "Section", input [ value model.draftSection, placeholder "Custom", onInput DraftSection ] [] ]
             , label [ class "lbl", for "question-type" ] [ text "Type" ]
-            , button
-                [ type_ "button"
-                , id "question-type"
-                , class "field menu-button"
+            , Button.view Button.Plain
+                [ id "question-type"
+                , class "menu-button"
                 , attribute "role" "combobox"
                 , attribute "aria-label" "Type"
                 , attribute "aria-controls" "question-type-list"
@@ -547,8 +550,8 @@ editor editorNote model =
               else
                 text ""
             , div [ class "row" ]
-                [ button [ type_ "button", class "btn btn-primary", disabled (String.trim model.draftLabel == ""), onClick Add ] [ text "Add question" ]
-                , button [ type_ "button", class "btn", onClick Reset ] [ text ("Reset " ++ model.kind ++ " to defaults") ]
+                [ Button.view Button.Primary [ disabled (String.trim model.draftLabel == ""), onClick Add ] [ text "Add question" ]
+                , Button.view Button.Plain [ onClick Reset ] [ text ("Reset " ++ model.kind ++ " to defaults") ]
                 ]
             ]
         ]
@@ -586,13 +589,13 @@ questionRow _ question =
             , input [ value question.label, onInput (Relabel question.id) ] []
             ]
         , switch_ "Show" (not question.hidden) (Show question.id)
-        , button [ type_ "button", class "btn", attribute "aria-label" ("Move up " ++ question.label), onClick (Move question.id -1) ] [ text "↑" ]
-        , button [ type_ "button", class "btn", attribute "aria-label" ("Move down " ++ question.label), onClick (Move question.id 1) ] [ text "↓" ]
+        , Button.view Button.Plain [ class "icon-btn", attribute "aria-label" ("Move up " ++ question.label), onClick (Move question.id -1) ] [ text "↑" ]
+        , Button.view Button.Plain [ class "icon-btn", attribute "aria-label" ("Move down " ++ question.label), onClick (Move question.id 1) ] [ text "↓" ]
         , if question.builtin then
             text ""
 
           else
-            button [ type_ "button", class "btn", attribute "aria-label" ("Delete " ++ question.label), onClick (Delete question.id) ] [ text "🗑️" ]
+            Button.view Button.Plain [ class "icon-btn", attribute "aria-label" ("Delete " ++ question.label), onClick (Delete question.id) ] [ text "🗑️" ]
         ]
 
 
@@ -602,17 +605,6 @@ switch_ name on tagger =
         [ input [ type_ "checkbox", attribute "role" "switch", checked on, onCheck tagger ] []
         , text name
         ]
-
-
-pressed : Bool -> Html.Attribute msg
-pressed on =
-    attribute "aria-pressed"
-        (if on then
-            "true"
-
-         else
-            "false"
-        )
 
 
 current : Model -> List EditorQuestion

@@ -6,9 +6,10 @@ The shell sends the questions and stores the answers.
 
 -}
 
+import Flowers.Button as Button
 import Flowers.Field as Field
 import Flowers.WaxSeal as WaxSeal
-import Html exposing (Html, button, div, form, h2, h3, input, label, p, text)
+import Html exposing (Html, div, form, h2, h3, input, label, p, text)
 import Html.Attributes as Attr exposing (attribute, class, disabled, for, id, placeholder, step, type_, value)
 import Html.Events exposing (onClick, onInput, onSubmit)
 import PansyMark
@@ -238,8 +239,8 @@ numberView model question =
                     limits
                 )
             , div [ class "checkin-step" ]
-                [ button [ type_ "button", attribute "aria-label" "Increase", onClick (Nudge question.id 1) ] [ text "↑" ]
-                , button [ type_ "button", attribute "aria-label" "Decrease", onClick (Nudge question.id -1) ] [ text "↓" ]
+                [ Button.view Button.Plain [ class "icon-btn", attribute "aria-label" "Increase", onClick (Nudge question.id 1) ] [ text "↑" ]
+                , Button.view Button.Plain [ class "icon-btn", attribute "aria-label" "Decrease", onClick (Nudge question.id -1) ] [ text "↓" ]
                 ]
             ]
         ]
