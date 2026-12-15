@@ -1,6 +1,7 @@
 module HistoryView exposing (Msg(..), effect, view)
 
-import Html exposing (Html, button, div, input, label, p, span, text)
+import Flowers.Button as Button
+import Html exposing (Html, div, input, label, p, span, text)
 import Html.Attributes exposing (accept, attribute, class, for, hidden, id, type_)
 import Html.Events exposing (onClick)
 import Intent
@@ -21,7 +22,7 @@ view : List World.HistoryItem -> String -> Html Msg
 view items note =
     div [ class "page", attribute "data-testid" "history" ]
         [ div [ class "row" ]
-            [ button [ type_ "button", class "btn", onClick Export ] [ text "Export backup" ]
+            [ Button.view Button.Plain [ onClick Export ] [ text "Export backup" ]
             , label [ class "btn", for "import-backup" ] [ text "Import backup" ]
             , input
                 [ type_ "file"

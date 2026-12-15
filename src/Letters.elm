@@ -1,6 +1,9 @@
 module Letters exposing (Model, Msg(..), Phase, applyFile, applyOpen, applyShare, applyStatus, boot, due, opens, receiveOffer, sharedView, update, view, waiting)
 
-import Html exposing (Html, article, button, div, form, h2, h3, h4, input, label, p, section, span, text, textarea)
+import Flowers.Button as Button
+import Flowers.Field as Field
+import Flowers.WaxSeal as WaxSeal
+import Html exposing (Html, article, button, div, form, h2, h3, h4, input, label, p, section, span, text)
 import Html.Attributes exposing (accept, attribute, checked, class, disabled, for, id, maxlength, placeholder, readonly, rows, type_, value)
 import Html.Events exposing (onCheck, onClick, onInput, onSubmit)
 import Intent
@@ -275,8 +278,8 @@ waiting item =
             , p [ class "quiet" ] [ text "It can be opened whenever you feel like it. There's no hurry." ]
             ]
         , div [ class "row" ]
-            [ button [ type_ "button", class "btn btn-primary", onClick (ReadWaiting item.firstId) ] [ text "Read it" ]
-            , button [ type_ "button", class "btn btn-ghost", onClick Dismiss ] [ text "Not now" ]
+            [ Button.view Button.Primary [ onClick (ReadWaiting item.firstId) ] [ text "Read it" ]
+            , Button.view Button.Ghost [ onClick Dismiss ] [ text "Not now" ]
             ]
         ]
 
@@ -299,15 +302,15 @@ composer world model =
         , if loved then
             div [ class "date-row" ]
                 [ label [ class "lbl", for "loved-name" ] [ text "To" ]
-                , input [ id "loved-name", class "field", value model.lovedName, maxlength 80, placeholder "Their name, if you'd like. You can leave this blank.", onInput LovedName ] []
+                , Field.input [ id "loved-name", value model.lovedName, maxlength 80, placeholder "Their name, if you'd like. You can leave this blank.", onInput LovedName ]
                 ]
 
           else
             text ""
         , label [ class "lbl", for "letter-body" ] [ text "The letter" ]
-        , textarea
+        , Field.area
             [ id "letter-body"
-            , class "field letter-body"
+            , class "letter-body"
             , rows 10
             , value model.text
             , readonly model.busy
@@ -321,7 +324,6 @@ composer world model =
                 )
             , onInput SetText
             ]
-            []
         , p [ class "lbl", id "open-when-label" ] [ text "When it opens" ]
         , div [ class "choices", attribute "role" "group", attribute "aria-labelledby" "open-when-label" ]
             [ pick "Tomorrow morning" (model.choice == "tomorrow-morning") (Choice "tomorrow-morning") Nothing
@@ -333,7 +335,7 @@ composer world model =
         , if model.choice == "date" then
             div [ class "date-row" ]
                 [ label [ class "lbl", for "open-on" ] [ text "Open on" ]
-                , input [ id "open-on", class "field", type_ "date", value model.date, Html.Attributes.min world.tomorrowDate, onInput SetDate ] []
+                , Field.input [ id "open-on", type_ "date", value model.date, Html.Attributes.min world.tomorrowDate, onInput SetDate ]
                 ]
 
           else
@@ -370,18 +372,19 @@ composer world model =
                         text ""
                 ]
         , p [ class "quiet", id "letter-network" ] [ text "Sealing and opening ask the public drand network for a time beacon. The words stay on this device, and the seal can't be read early, even from this browser's storage. If drand can't be reached, the letter waits." ]
-        , button [ type_ "submit", class "seal-button", disabled model.busy, attribute "aria-describedby" "letter-network", attribute "data-testid" "seal-letter" ]
-            [ span [ class "seal-wax", attribute "aria-hidden" "true" ] [ PansyMark.view ]
-            , span [ class "seal-caption" ]
-                [ text
-                    (if model.busy then
-                        "Sealing…"
-
-                     else
-                        "Seal"
-                    )
-                ]
+        , WaxSeal.button
+            [ type_ "submit"
+            , disabled model.busy
+            , attribute "aria-describedby" "letter-network"
+            , attribute "data-testid" "seal-letter"
             ]
+            PansyMark.view
+            (if model.busy then
+                "Sealing…"
+
+             else
+                "Seal"
+            )
         , p [ class "meta", attribute "role" "status", attribute "aria-live" "polite", attribute "data-testid" "letter-status" ] [ text model.status ]
         , case model.offer of
             Just offer ->
@@ -447,8 +450,8 @@ offerView offer =
         , if offer.fits then
             div [ class "stack" ]
                 [ label [ class "lbl", for "loved-link" ] [ text "The link" ]
-                , input [ id "loved-link", class "field share-link", readonly True, value offer.link, attribute "data-testid" "loved-link" ] []
-                , button [ type_ "button", class "btn btn-primary", attribute "data-testid" "send-loved", onClick Share ]
+                , Field.input [ id "loved-link", class "share-link", readonly True, value offer.link, attribute "data-testid" "loved-link" ]
+                , Button.view Button.Primary [ attribute "data-testid" "send-loved", onClick Share ]
                     [ text
                         (if offer.canShare then
                             "Share link"
@@ -461,7 +464,7 @@ offerView offer =
 
           else
             p [ class "quiet", attribute "data-testid" "loved-too-long" ] [ text "This letter is a bit long for a link. A file can still carry it." ]
-        , button [ type_ "button", class "btn", attribute "data-testid" "save-loved-file", onClick SaveFile ] [ text "Save as file" ]
+        , Button.view Button.Plain [ attribute "data-testid" "save-loved-file", onClick SaveFile ] [ text "Save as file" ]
         , p [ class "meta", attribute "role" "status", attribute "aria-live" "polite" ] [ text offer.note ]
         ]
 
@@ -514,8 +517,8 @@ shelf world model =
                         [ h2 [ id "delete-letter-title" ] [ text "Delete this letter?" ]
                         , p [] [ text "It will leave this browser. Nothing else is asked of you." ]
                         , div [ class "row" ]
-                            [ button [ type_ "button", class "btn", id "keep-letter", onClick CancelDelete ] [ text "Keep it" ]
-                            , button [ type_ "button", class "btn", attribute "data-testid" "confirm-delete", onClick ConfirmDelete ] [ text "Delete" ]
+                            [ Button.view Button.Plain [ id "keep-letter", onClick CancelDelete ] [ text "Keep it" ]
+                            , Button.view Button.Plain [ attribute "data-testid" "confirm-delete", onClick ConfirmDelete ] [ text "Delete" ]
                             ]
                         ]
                     ]
@@ -537,7 +540,7 @@ sealed model letter =
           else
             text ""
         , if letter.ready then
-            button [ type_ "button", class "btn btn-primary", disabled (model.opening /= Nothing), onClick (Open letter.id) ]
+            Button.view Button.Primary [ disabled (model.opening /= Nothing), onClick (Open letter.id) ]
                 [ text
                     (if model.opening == Just letter.id then
                         "Opening…"
@@ -549,7 +552,7 @@ sealed model letter =
 
           else
             p [ class "quiet" ] [ text "It stays closed until then." ]
-        , button [ type_ "button", class "btn btn-ghost", onClick (AskDelete letter.id) ] [ text "Delete" ]
+        , Button.view Button.Ghost [ onClick (AskDelete letter.id) ] [ text "Delete" ]
         ]
 
 
@@ -560,8 +563,8 @@ opened model letter =
         , h4 [] [ text letter.openedLabel ]
         , p [ class "quiet" ] [ text letter.preview ]
         , div [ class "row" ]
-            [ button [ type_ "button", class "btn btn-ghost", onClick (Read letter.id) ] [ text "Read" ]
-            , button [ type_ "button", class "btn btn-ghost", onClick (AskDelete letter.id) ] [ text "Delete" ]
+            [ Button.view Button.Ghost [ onClick (Read letter.id) ] [ text "Read" ]
+            , Button.view Button.Ghost [ onClick (AskDelete letter.id) ] [ text "Delete" ]
             ]
         , if model.reading == Just letter.id then
             article [ class "letter-paper", tabindex -1, id "letter-paper", attribute "data-testid" "letter-paper" ]
@@ -668,7 +671,7 @@ sharedArticle phase letter =
 
           else
             text ""
-        , button [ type_ "button", class "btn", disabled kept, attribute "data-testid" "keep-loved", onClick (Keep letter) ]
+        , Button.view Button.Plain [ disabled kept, attribute "data-testid" "keep-loved", onClick (Keep letter) ]
             [ text
                 (if kept then
                     "Kept on this device"
@@ -691,7 +694,7 @@ keptButtons items =
             , div [ class "stack" ]
                 (List.map
                     (\item ->
-                        button [ type_ "button", class "btn", onClick (OpenKept { to = item.to, opensAt = item.opensAt, tlock = item.tlock, day = "", waiting = False, kept = True }) ]
+                        Button.view Button.Plain [ onClick (OpenKept { to = item.to, opensAt = item.opensAt, tlock = item.tlock, day = "", waiting = False, kept = True }) ]
                             [ text item.label ]
                     )
                     items

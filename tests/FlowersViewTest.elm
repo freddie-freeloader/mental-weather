@@ -40,6 +40,21 @@ suite =
                 Field.input []
                     |> Query.fromHtml
                     |> Query.has [ Sel.tag "input", Sel.class "field" ]
+        , test "an extra field class stays with field" <|
+            \_ ->
+                Field.area [ Attr.class "letter-body" ]
+                    |> Query.fromHtml
+                    |> Query.has [ Sel.class "field", Sel.class "letter-body" ]
+        , test "an extra button class stays with btn" <|
+            \_ ->
+                Button.view Button.Plain [ Attr.class "icon-btn" ] []
+                    |> Query.fromHtml
+                    |> Query.has [ Sel.class "btn", Sel.class "icon-btn" ]
+        , test "an extra letter card class stays with letter-card" <|
+            \_ ->
+                LetterCard.view [ Attr.class "likeness" ] []
+                    |> Query.fromHtml
+                    |> Query.has [ Sel.class "letter-card", Sel.class "likeness" ]
         , test "the install hint offers a refusal" <|
             \_ ->
                 InstallHint.view { message = "Sit on the home screen.", onAdd = (), onDismiss = () }

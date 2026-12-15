@@ -1,5 +1,7 @@
 module Animal exposing (Msg(..), update, view)
 
+import Flowers.Button as Button
+import Flowers.LetterCard as LetterCard
 import Html exposing (Html, button, div, h2, h3, h4, p, span, text)
 import Html.Attributes exposing (attribute, class, type_)
 import Html.Events exposing (onClick)
@@ -75,9 +77,8 @@ view world preview =
                     ]
 
             Just item ->
-                div [ class "letter-card likeness" ]
-                    [ span [ class "wax-dot", attribute "aria-hidden" "true" ] []
-                    , div [ class "likeness-body" ]
+                LetterCard.view [ class "likeness" ]
+                    [ div [ class "likeness-body" ]
                         [ h2 [] [ text animal.cardTitle ]
                         , if mode then
                             span [ class "chip" ] [ text "Preview" ]
@@ -98,9 +99,9 @@ view world preview =
                             ]
                         , if mode then
                             div [ class "row center" ]
-                                [ button [ type_ "button", class "btn", onClick Prev ] [ text "Previous" ]
-                                , button [ type_ "button", class "btn", onClick Random ] [ text "Random" ]
-                                , button [ type_ "button", class "btn", onClick Next ] [ text "Next" ]
+                                [ Button.view Button.Plain [ onClick Prev ] [ text "Previous" ]
+                                , Button.view Button.Plain [ onClick Random ] [ text "Random" ]
+                                , Button.view Button.Plain [ onClick Next ] [ text "Next" ]
                                 ]
 
                           else
@@ -117,7 +118,7 @@ view world preview =
                         ]
                     ]
         , div [ class "center" ]
-            [ button [ type_ "button", class "btn", attribute "data-testid" "preview-toggle", onClick TogglePreview ]
+            [ Button.view Button.Plain [ attribute "data-testid" "preview-toggle", onClick TogglePreview ]
                 [ text
                     (if mode then
                         "Close preview"
@@ -145,7 +146,7 @@ picker world =
     div [ class "set-picker", attribute "data-testid" "archetype-set", attribute "role" "group", attribute "aria-label" "Archetype set" ]
         [ p [] [ text "A likeness for today" ]
         , p [ class "quiet" ] [ text "Saved on this device. History uses this set." ]
-        , div [ class "row center" ]
+        , div [ class "choices" ]
             (List.map (setButton world.setId) world.sets)
         ]
 
@@ -158,13 +159,7 @@ setButton current option =
     in
     button
         [ type_ "button"
-        , class
-            (if selected then
-                "btn btn-primary"
-
-             else
-                "btn"
-            )
+        , class "choice"
         , attribute "aria-pressed"
             (if selected then
                 "true"

@@ -39,11 +39,6 @@ textarea {
   color: inherit;
 }
 
-button {
-  min-height: 44px;
-  touch-action: manipulation;
-}
-
 textarea,
 input {
   font-size: 16px;
@@ -194,11 +189,6 @@ input {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
-}
-
-.visit-controls .btn[aria-pressed="true"] {
-  border-color: var(--color-moss);
-  background: var(--color-nav);
 }
 
 .visit-since {
@@ -701,18 +691,7 @@ input {
 .checkin-step {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--color-line);
-  border-radius: 0.95rem;
-  overflow: hidden;
-}
-
-.checkin-step button {
-  min-height: 22px;
-  padding: 0 0.55rem;
-  border: 0;
-  background: transparent;
-  color: var(--color-ink);
-  cursor: pointer;
+  gap: 0.25rem;
 }
 
 .checkin textarea.field {
@@ -1057,10 +1036,6 @@ select,
   margin-bottom: 0.8rem;
 }
 
-label.btn {
-  cursor: pointer;
-}
-
 .letter-compose .seal-button {
   display: grid;
   justify-items: center;
@@ -1081,9 +1056,9 @@ label.btn {
   color: var(--color-on-wax);
 }
 
-.icon-btn {
-  min-width: 44px;
-  font-size: 1.25rem;
+.menu-button {
+  width: 100%;
+  justify-content: flex-start;
 }
 
 .menu {
